@@ -1,0 +1,56 @@
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<div align="center">
+  <img src="docs/images/app-icon.png" alt="HyperStanza 应用图标" width="128" height="128" />
+  <h1>HyperStanza</h1>
+  <p><strong>HyperOS 4 锁屏歌词动效扩展。</strong></p>
+  <p>
+    <a href="https://github.com/puhboo/HyperStanza/releases"><img alt="下载" src="https://img.shields.io/github/v/release/puhboo/HyperStanza?include_prereleases&amp;style=flat-square&amp;label=Download&amp;color=f38caf" /></a>
+    <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="官方 Telegram 群组" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&logo=telegram" /></a>
+    <a href="LICENSE"><img alt="AGPL-3.0 许可证" src="https://img.shields.io/badge/License-AGPL--3.0-ffaaa3?style=flat-square" /></a>
+  </p>
+</div>
+
+> [!IMPORTANT]
+> HyperStanza 是 **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)** 的专属扩展，无法单独运行，也不兼容其他 HyperMusicCover 版本。
+
+## 功能
+
+| | |
+| --- | --- |
+| 🌙 **轻柔** | 跟随已唱音节的柔和逐字发光与上浮 |
+| 🎭 **鲜明** | 更大的文字动作、更强的发光、拖尾与呼吸感 |
+| ✨ **绚丽** | 焦点拉伸、文字飞入与更醒目的行切换 |
+| 🖋️ **隐喻** | 全屏水墨与半调胶片效果，配合硬切镜头，由 AGSL 文字着色器驱动 |
+
+隐喻风格会让歌词保持居中，并在靠近屏幕边缘和锁屏时钟时模糊、淡出。该风格仅支持 SDR；GPU 着色器不可用时会回退到直接绘制。
+
+## 安装
+
+**要求：** 已 root 的 HyperOS 4（Android 15+），并已安装且启用 HyperMusicCover-Enhanced。
+
+1. 在 HyperMusicCover-Enhanced 中打开 **扩展 → HyperStanza → 下载**，也可以从 Releases 安装 APK。
+2. 如果 HyperMusicCover-Enhanced 已加载旧版 HyperStanza，请打开 **扩展 → HyperStanza** 并点击 **重启 System UI**，或手动重启 System UI。
+3. 在扩展设置中选择 **歌词动效**（轻柔、鲜明、绚丽或隐喻）。
+4. 播放带有逐字歌词的歌曲，HyperStanza 页面中的预览会跟随所选风格。
+
+所有设置都位于 HyperMusicCover-Enhanced 中。
+
+## 构建
+
+```sh
+./gradlew assembleRelease
+```
+
+需要 Android SDK 37 与 JDK 17+。存在本地 `keystore.properties` 时会用于 release 签名，否则回退到 debug 签名。
+
+## 状态
+
+实验性 Alpha 版本，已在 Xiaomi 17 Pro 上测试。其他设备与 HyperOS 版本的表现可能不同。
+
+## 致谢
+
+- 隐喻风格改编自 [Folia 的 Metaphor 可视化效果](https://github.com/chthollyphile/folia-major)（AGPL-3.0-or-later）。
+- 歌词动效引擎与接口来自 [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)。
+
+许可证：[AGPL-3.0](LICENSE)

@@ -1,0 +1,56 @@
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<div align="center">
+  <img src="docs/images/app-icon.png" alt="HyperStanza app icon" width="128" height="128" />
+  <h1>HyperStanza</h1>
+  <p><strong>Alive lyric effects for the HyperOS 4 lock screen.</strong></p>
+  <p>
+    <a href="https://github.com/puhboo/HyperStanza/releases"><img alt="Download" src="https://img.shields.io/github/v/release/puhboo/HyperStanza?include_prereleases&amp;style=flat-square&amp;label=Download&amp;color=f38caf" /></a>
+    <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="Official Telegram group" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&logo=telegram" /></a>
+    <a href="LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-ffaaa3?style=flat-square" /></a>
+  </p>
+</div>
+
+> [!IMPORTANT]
+> HyperStanza is an extension for **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)** only. It does not work on its own or with other HyperMusicCover versions.
+
+## Features
+
+| | |
+| --- | --- |
+| 🌙 **Subtle** | Soft word-by-word glow and lift that follow the sung syllables |
+| 🎭 **Dramatic** | Larger word motion, stronger glow, trails and breathing |
+| ✨ **Eye-candy** | Focus pulls, flying words and bolder line transitions |
+| 🖋️ **Metaphor** | Full-screen ink and halftone film with hard-cut camera angles, driven by an AGSL text shader |
+
+The Metaphor style keeps the lyrics centered and blurs/fades them near the screen edges and the lock screen clock. It is SDR-only and has a direct-canvas fallback if the GPU shader is unavailable.
+
+## Install
+
+**Requires:** rooted HyperOS 4 (Android 15+), with HyperMusicCover-Enhanced installed and active.
+
+1. In HyperMusicCover-Enhanced, open **Extensions → HyperStanza → Download**. You can also install the APK from Releases.
+2. If HyperMusicCover-Enhanced already loaded an older HyperStanza, open **Extensions → HyperStanza** and tap **Restart System UI**, or restart System UI manually.
+3. Pick an **Alive lyric effect** (Subtle, Dramatic, Eye-candy, or Metaphor) in the extension settings.
+4. Play a song with timed lyrics. The preview on the HyperStanza page follows the selected style.
+
+All settings live in HyperMusicCover-Enhanced.
+
+## Build
+
+```sh
+./gradlew assembleRelease
+```
+
+Needs Android SDK 37 and JDK 17+. A local `keystore.properties` is used for release signing when present; otherwise the release build falls back to debug signing.
+
+## Status
+
+Experimental alpha, tested on Xiaomi 17 Pro. Other devices and HyperOS versions may behave differently.
+
+## Credits
+
+- The Metaphor style is an Android adaptation of [Folia's Metaphor visualizer](https://github.com/chthollyphile/folia-major) (AGPL-3.0-or-later).
+- The alive-lyrics engine and API come from [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced).
+
+License: [AGPL-3.0](LICENSE)

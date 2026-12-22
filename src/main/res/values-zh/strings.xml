@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_description">HyperMusicCover-Enhanced 的歌词动效扩展。</string>
+    <string name="schema_group">歌词动效</string>
+    <string name="schema_mode">歌词动效</string>
+    <string name="schema_mode_summary">选择锁屏歌词的动作与特效级别。关闭时使用标准歌词动画。</string>
+    <string name="schema_mode_off">关闭</string>
+    <string name="schema_mode_subtle">轻柔</string>
+    <string name="schema_mode_dramatic">鲜明</string>
+    <string name="schema_mode_eye_candy">绚丽</string>
+    <string name="schema_mode_metaphor">隐喻</string>
+
+</resources>

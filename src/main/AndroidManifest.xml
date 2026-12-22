@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries>
+        <package android:name="com.android.systemui" />
+        <package android:name="com.yzc26623.HyperMusicCoverEnhanced" />
+        <package android:name="top.yzc26623.HMCEnhanced" />
+    </queries>
+    <application android:label="HyperStanza" android:icon="@drawable/ic_launcher_hyperstanza"
+        android:description="@string/module_description"
+        android:allowBackup="false" android:usesCleartextTraffic="false">
+        <activity android:name=".Wake" android:exported="true"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay" />
+        <provider android:name=".AliveProvider"
+            android:authorities="com.puhboo.hyperstanza.bridge"
+            android:exported="true" android:grantUriPermissions="true" />
+    </application>
+</manifest>

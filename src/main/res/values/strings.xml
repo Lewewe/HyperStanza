@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_description">Alive lyric effects for HyperMusicCover-Enhanced.</string>
+    <string name="schema_group">Alive lyrics</string>
+    <string name="schema_mode">Alive lyric effect</string>
+    <string name="schema_mode_summary">Choose the motion and effect level of the lock screen lyrics. Off keeps the standard lyric animation.</string>
+    <string name="schema_mode_off">Off</string>
+    <string name="schema_mode_subtle">Subtle</string>
+    <string name="schema_mode_dramatic">Dramatic</string>
+    <string name="schema_mode_eye_candy">Eye-candy</string>
+    <string name="schema_mode_metaphor">Metaphor</string>
+
+</resources>
