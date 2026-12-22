@@ -56,6 +56,8 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
     private static final int PULLBACK_STEPS = 3, PUSHIN_STEPS = 3;
     private static final float MIN_SHOT = 0.6f;
     private static final float LINE_HEIGHT = 1.14f;
+    /** How far the sung word may drift from the horizontal centre of the screen. */
+    private static final float MAX_FOCUS_DRIFT = 0.08f;
     /** Backing vocals: a smaller serif-italic note in its own lane above the media card. */
     private static final float NOTE_SCALE = 0.54f;
     private static final float BACKING_TEXT_DP = 14f;
@@ -1302,7 +1304,7 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
                 break;
             case KIND_VOID:
                 s.roll = rng.span(-0.04f, 0.04f);
-                s.offsetX = sign(rng) * rng.span(0.18f, 0.3f);
+                s.offsetX = sign(rng) * rng.span(0.06f, 0.12f);
                 s.offsetY = sign(rng) * rng.span(0.1f, 0.22f);
                 break;
             case KIND_PULLBACK: s.roll = rng.span(-0.1f, 0.1f); break;
@@ -1458,9 +1460,9 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
     }
 
     /**
-     * Shifts the full-screen camera just enough that the word being sung - or the whole line, for
-     * line-timed lyrics - stays on screen (horizontally) and clear of the clock and media card
-     * (vertically).
+     * Shifts the full-screen camera so the word being sung - or the whole line, for line-timed
+     * lyrics - stays near the horizontal centre, inside the screen edges, and clear of the clock
+     * and media card vertically.
      */
     private void keepSungVisible(Cue cue, Pose pose, int width, float height,
                                  float bandTop, float bandBottom, int ms) {
@@ -1491,7 +1493,17 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
             minX = Math.min(minX, sx); maxX = Math.max(maxX, sx);
             minY = Math.min(minY, sy); maxY = Math.max(maxY, sy);
         }
-        pose.shiftX = fitShift(minX, maxX, pad, width - pad);
+        float shiftX = fitShift(minX, maxX, pad, width - pad);
+        float halfW = (maxX - minX) * 0.5f;
+        float center = (minX + maxX) * 0.5f + shiftX;
+        float drift = width * MAX_FOCUS_DRIFT;
+        float lo = Math.max(width * 0.5f - drift, pad + halfW);
+        float hi = Math.min(width * 0.5f + drift, width - pad - halfW);
+        if (lo <= hi) {
+            float clamped = Math.max(lo, Math.min(hi, center));
+            shiftX += clamped - center;
+        }
+        pose.shiftX = shiftX;
         pose.shiftY = fitShift(minY, maxY, bandTop + pad, bandBottom - pad);
     }
 
@@ -2004,21 +2016,27 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
                 float cov;
                 float ink;
                 if (blurPx > 0.5) {
+                    // Separable [1 2 1] Gaussian kernel on a 3x3 grid, center-weighted.
                     float b = blurPx;
-                    float2 o1 = float2(b, 0.0);
-                    float2 o2 = float2(0.5 * b, 0.866 * b);
-                    float2 o3 = float2(-0.5 * b, 0.866 * b);
+                    float2 ax = float2(b, 0.0);
+                    float2 ay = float2(0.0, b);
+                    float2 d1 = float2(b, b);
+                    float2 d2 = float2(-b, b);
                     float c0 = float(uText.eval(p).a);
-                    float c1 = float(uText.eval(p + o1).a);
-                    float c2 = float(uText.eval(p + o2).a);
-                    float c3 = float(uText.eval(p + o3).a);
-                    float c4 = float(uText.eval(p - o1).a);
-                    float c5 = float(uText.eval(p - o2).a);
-                    float c6 = float(uText.eval(p - o3).a);
-                    cov = (c0 + c1 + c2 + c3 + c4 + c5 + c6) * (1.0 / 7.0);
-                    ink = (inkOf(c0, threshold) + inkOf(c1, threshold) + inkOf(c2, threshold)
-                            + inkOf(c3, threshold) + inkOf(c4, threshold) + inkOf(c5, threshold)
-                            + inkOf(c6, threshold)) * (1.0 / 7.0);
+                    float c1 = float(uText.eval(p + ax).a);
+                    float c2 = float(uText.eval(p - ax).a);
+                    float c3 = float(uText.eval(p + ay).a);
+                    float c4 = float(uText.eval(p - ay).a);
+                    float c5 = float(uText.eval(p + d1).a);
+                    float c6 = float(uText.eval(p + d2).a);
+                    float c7 = float(uText.eval(p - d1).a);
+                    float c8 = float(uText.eval(p - d2).a);
+                    cov = (c0 * 4.0 + (c1 + c2 + c3 + c4) * 2.0 + c5 + c6 + c7 + c8) * 0.0625;
+                    ink = (inkOf(c0, threshold) * 4.0
+                            + (inkOf(c1, threshold) + inkOf(c2, threshold)
+                            + inkOf(c3, threshold) + inkOf(c4, threshold)) * 2.0
+                            + inkOf(c5, threshold) + inkOf(c6, threshold)
+                            + inkOf(c7, threshold) + inkOf(c8, threshold)) * 0.0625;
                 } else {
                     cov = float(uText.eval(p).a);
                     ink = inkOf(cov, threshold);
