@@ -44,6 +44,8 @@ All settings live in HyperMusicCover-Enhanced.
 
 Needs Android SDK 37 and JDK 17+. A local `keystore.properties` is used for release signing when present; otherwise the release build falls back to debug signing.
 
+The same build can be run from GitHub Actions (**Actions → Build**). Add these repository secrets first: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, and `SIGNING_KEY_PASSWORD`.
+
 ## Status
 
 Experimental alpha, tested on Xiaomi 13T Pro. Other devices and HyperOS versions may behave differently.

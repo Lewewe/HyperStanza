@@ -44,6 +44,8 @@
 
 需要 Android SDK 37 与 JDK 17+。存在本地 `keystore.properties` 时会用于 release 签名，否则回退到 debug 签名。
 
+也可以在 GitHub Actions 中构建（**Actions → Build**）。请先添加以下仓库 Secrets：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS` 和 `SIGNING_KEY_PASSWORD`。
+
 ## 状态
 
 实验性 Alpha 版本，已在 Xiaomi 13T Pro 上测试。其他设备与 HyperOS 版本的表现可能不同。
