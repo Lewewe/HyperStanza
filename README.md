@@ -46,11 +46,12 @@ Needs Android SDK 37 and JDK 17+. A local `keystore.properties` is used for rele
 
 ## Status
 
-Experimental alpha, tested on Xiaomi 17 Pro. Other devices and HyperOS versions may behave differently.
+Experimental alpha, tested on Xiaomi 13T Pro. Other devices and HyperOS versions may behave differently.
 
 ## Credits
 
+- Alive lyrics, including the Subtle, Dramatic, Eye-candy and Metaphor effects, were created by [puhboo](https://github.com/puhboo) for HyperMusicCover-Enhanced before HyperStanza became a separate extension.
 - The Metaphor style is an Android adaptation of [Folia's Metaphor visualizer](https://github.com/chthollyphile/folia-major) (AGPL-3.0-or-later).
-- The alive-lyrics engine and API come from [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced).
+- HyperStanza implements the alive-lyrics API of [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced).
 
 License: [AGPL-3.0](LICENSE)

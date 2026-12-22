@@ -46,11 +46,12 @@
 
 ## 状态
 
-实验性 Alpha 版本，已在 Xiaomi 17 Pro 上测试。其他设备与 HyperOS 版本的表现可能不同。
+实验性 Alpha 版本，已在 Xiaomi 13T Pro 上测试。其他设备与 HyperOS 版本的表现可能不同。
 
 ## 致谢
 
+- 歌词动效（包括轻柔、鲜明、绚丽与隐喻）由 [puhboo](https://github.com/puhboo) 在 HyperStanza 独立为扩展之前为 HyperMusicCover-Enhanced 创作。
 - 隐喻风格改编自 [Folia 的 Metaphor 可视化效果](https://github.com/chthollyphile/folia-major)（AGPL-3.0-or-later）。
-- 歌词动效引擎与接口来自 [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)。
+- HyperStanza 实现了 [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced) 的歌词动效接口。
 
 许可证：[AGPL-3.0](LICENSE)
