@@ -1639,6 +1639,21 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
             pose.shiftY = (bandTop + bandBottom) * 0.5f - (minY + maxY) * 0.5f;
             return;
         }
+        // Word-timed camera angles can zoom in past the screen; scale out just enough
+        // for the currently sung word to stay fully visible.
+        float availW = Math.max(1f, width - 2f * pad);
+        float availH = Math.max(1f, (bandBottom - pad) - (bandTop + pad));
+        float wordW = Math.max(1f, maxX - minX);
+        float wordH = Math.max(1f, maxY - minY);
+        float fit = Math.min(1f, Math.min(availW * 0.92f / wordW, availH * 0.92f / wordH));
+        if (fit < 0.999f) {
+            float cx = width * 0.5f, cy = height * 0.5f;
+            minX = cx + (minX - cx) * fit;
+            maxX = cx + (maxX - cx) * fit;
+            minY = cy + (minY - cy) * fit;
+            maxY = cy + (maxY - cy) * fit;
+            pose.pxPerEm *= fit;
+        }
         float shiftX = fitShift(minX, maxX, pad, width - pad);
         float halfW = (maxX - minX) * 0.5f;
         float center = (minX + maxX) * 0.5f + shiftX;

@@ -98,7 +98,7 @@ final class AlivePreviewRenderer implements AlivePreview {
     @Override
     public void draw(Canvas canvas, int width, int height, long timeMs) {
         if (width <= 0 || height <= 0) return;
-        if (mode == AliveLyricsEffects.METAPHOR) {
+        if (mode == AliveLyricsEffects.METAPHOR || cutout) {
             drawMetaphor(canvas, width, height, timeMs);
             return;
         }
