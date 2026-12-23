@@ -72,20 +72,29 @@ public final class AliveProvider extends ContentProvider {
         return out;
     }
 
+    /** Media browser/session services a player can expose to be listed in the companion menu. */
+    private static final String[] PLAYER_ACTIONS = {
+            MediaBrowserService.SERVICE_INTERFACE,
+            "androidx.media3.session.MediaSessionService",
+            "androidx.media3.session.MediaLibraryService"
+    };
+
     /** Installed packages that expose a standard media-session browser service. */
     private void players(Context c, ArrayList<String> labels, ArrayList<String> packages) {
         LinkedHashMap<String, String> found = new LinkedHashMap<>();
-        try {
-            PackageManager pm = c.getPackageManager();
-            Intent query = new Intent(MediaBrowserService.SERVICE_INTERFACE);
-            List<ResolveInfo> services = pm.queryIntentServices(query, PackageManager.MATCH_ALL);
-            for (ResolveInfo info : services) {
-                if (info.serviceInfo == null || info.serviceInfo.packageName == null) continue;
-                String packageName = info.serviceInfo.packageName;
-                CharSequence label = info.loadLabel(pm);
-                found.put(packageName, label == null ? packageName : label.toString());
+        PackageManager pm = c.getPackageManager();
+        for (String action : PLAYER_ACTIONS) {
+            try {
+                Intent query = new Intent(action);
+                List<ResolveInfo> services = pm.queryIntentServices(query, PackageManager.MATCH_ALL);
+                for (ResolveInfo info : services) {
+                    if (info.serviceInfo == null || info.serviceInfo.packageName == null) continue;
+                    String packageName = info.serviceInfo.packageName;
+                    CharSequence label = info.loadLabel(pm);
+                    found.put(packageName, label == null ? packageName : label.toString());
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         for (String packageName : found.keySet()) {
             packages.add(packageName);

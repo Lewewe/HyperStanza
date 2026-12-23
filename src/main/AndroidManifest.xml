@@ -8,6 +8,12 @@
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
         </intent>
+        <intent>
+            <action android:name="androidx.media3.session.MediaSessionService" />
+        </intent>
+        <intent>
+            <action android:name="androidx.media3.session.MediaLibraryService" />
+        </intent>
     </queries>
     <application android:label="HyperStanza" android:icon="@drawable/ic_launcher_hyperstanza"
         android:description="@string/module_description"
