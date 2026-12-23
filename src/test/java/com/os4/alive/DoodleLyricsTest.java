@@ -39,4 +39,10 @@ public class DoodleLyricsTest {
         }
         assertEquals(0, ShapeLetters.shapes(new boolean[64][64], 1).size());
     }
+
+    @Test public void onlyChineseCharactersStaySolid() {
+        org.junit.Assert.assertTrue(DoodleLyrics.dense("\u7a7a"));
+        org.junit.Assert.assertFalse(DoodleLyrics.dense("\u3061"));
+        org.junit.Assert.assertFalse(DoodleLyrics.dense("Tiny"));
+    }
 }

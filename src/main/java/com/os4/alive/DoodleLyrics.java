@@ -38,6 +38,7 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
         float x, y, size, rot;          // x from the screen centre
         int look, delay;               // delay: ms after its own syllable
         boolean shown, backing;
+        boolean dense;                  // too many strokes to survive being cut into blocks
         Path mosaic;                    // a big letter rebuilt out of blocks: all of them, and each
         Path[] blocks;
     }
@@ -77,6 +78,14 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
         return style == COLUMN && (!cjk || cells > 18) ? HUGE : style;
     }
 
+    /** Chinese characters, kanji included, lose their strokes when rebuilt from blocks. */
+    static boolean dense(String unit) {
+        for (int i = 0; i < unit.length(); i += Character.charCount(unit.codePointAt(i))) {
+            if (Character.UnicodeScript.of(unit.codePointAt(i)) == Character.UnicodeScript.HAN) return true;
+        }
+        return false;
+    }
+
     private static boolean halfPage(int style) {
         return style == HUGE || style == NOTE || style == CASCADE || style == ECHO
                 || style >= SHRINK && style <= TINY;
@@ -110,6 +119,7 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
         g.size = size;
         g.rot = rot;
         g.look = style;
+        g.dense = dense(text);
         glyphs.add(g);
         return g;
     }
@@ -727,8 +737,8 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
                 fill(canvas, g.path, g.size * .13f, tint, a);
                 fill(canvas, g.path, g.size * .045f, 0xFF101014, a);
                 paint.setPathEffect(null);
-            } else if (g.size < 56f * density) {
-                // Too small for blocks to read: solid letters.
+            } else if (g.dense || g.size < 56f * density) {
+                // Blocks would not read: solid letters.
                 chunk(canvas, g.path, g.size * .07f, a, frame);
             } else {
                 if (g.mosaic == null) build(g);
