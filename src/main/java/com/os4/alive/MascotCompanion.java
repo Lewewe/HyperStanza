@@ -172,6 +172,35 @@ final class MascotCompanion implements AliveCompanion {
                                   float textPx, int seed, float alpha, boolean searching,
                                   boolean still, long nowMs, long bassAt, float bassStrength,
                                   long beatAt, long beatCount, int backgroundTint) {
+        drawPageImpl(canvas, canvas, width, bandTop, bandBottom, textPx, seed, alpha, searching,
+                still, nowMs, bassAt, bassStrength, beatAt, beatCount, backgroundTint);
+    }
+
+    @Override public boolean splitsPageText() {
+        return true;
+    }
+
+    @Override public void drawPageMascot(Canvas canvas, int width, float bandTop, float bandBottom,
+                                         float textPx, int seed, float alpha, boolean searching,
+                                         boolean still, long nowMs, long bassAt, float bassStrength,
+                                         long beatAt, long beatCount, int backgroundTint) {
+        drawPageImpl(canvas, null, width, bandTop, bandBottom, textPx, seed, alpha, searching,
+                still, nowMs, bassAt, bassStrength, beatAt, beatCount, backgroundTint);
+    }
+
+    @Override public void drawPageText(Canvas canvas, int width, float bandTop, float bandBottom,
+                                       float textPx, int seed, float alpha, boolean searching,
+                                       boolean still, long nowMs, long bassAt, float bassStrength,
+                                       long beatAt, long beatCount, int backgroundTint) {
+        drawPageImpl(null, canvas, width, bandTop, bandBottom, textPx, seed, alpha, searching,
+                still, nowMs, bassAt, bassStrength, beatAt, beatCount, backgroundTint);
+    }
+
+    private void drawPageImpl(Canvas mascotCanvas, Canvas textCanvas, int width, float bandTop,
+                              float bandBottom, float textPx, int seed, float alpha,
+                              boolean searching, boolean still, long nowMs, long bassAt,
+                              float bassStrength, long beatAt, long beatCount,
+                              int backgroundTint) {
         pageHitOk = false;
         if (mascot == null || width <= 0 || bandBottom <= bandTop || alpha <= 0.003f) return;
         String message = pick(searching ? searchMessages : messages, seed);
@@ -200,23 +229,31 @@ final class MascotCompanion implements AliveCompanion {
         hitBottom = top + contentH * fit + hitPad;
         pageHitOk = true;
 
-        int save = canvas.save();
-        canvas.translate(cx, top);
-        canvas.scale(fit, fit);
-        drawMascot(canvas, 0f, mascotPx, mascotPx, alpha * 0.96f, still, searching, seed,
-                nowMs, bassAt, bassStrength, beatAt, beatCount);
-        float baseline = mascotPx + gap - labelMetrics.ascent;
-        float padX = 10f * density;
-        float padY = 4f * density;
-        pillRect.set(-labelW * 0.5f - padX, baseline + labelMetrics.ascent - padY,
-                labelW * 0.5f + padX, baseline + labelMetrics.descent + padY);
-        int baseAlpha = (int) (255f * clamp01(alpha));
-        pillPaint.setAlpha((int) (baseAlpha * (labelLight ? 0.50f : 0.36f)));
-        float radius = pillRect.height() * 0.5f;
-        canvas.drawRoundRect(pillRect, radius, radius, pillPaint);
-        labelPaint.setAlpha((int) (baseAlpha * 0.92f));
-        canvas.drawText(message, 0f, baseline, labelPaint);
-        canvas.restoreToCount(save);
+        if (mascotCanvas != null) {
+            int save = mascotCanvas.save();
+            mascotCanvas.translate(cx, top);
+            mascotCanvas.scale(fit, fit);
+            drawMascot(mascotCanvas, 0f, mascotPx, mascotPx, alpha * 0.96f, still, searching, seed,
+                    nowMs, bassAt, bassStrength, beatAt, beatCount);
+            mascotCanvas.restoreToCount(save);
+        }
+        if (textCanvas != null) {
+            int save = textCanvas.save();
+            textCanvas.translate(cx, top);
+            textCanvas.scale(fit, fit);
+            float baseline = mascotPx + gap - labelMetrics.ascent;
+            float padX = 10f * density;
+            float padY = 4f * density;
+            pillRect.set(-labelW * 0.5f - padX, baseline + labelMetrics.ascent - padY,
+                    labelW * 0.5f + padX, baseline + labelMetrics.descent + padY);
+            int baseAlpha = (int) (255f * clamp01(alpha));
+            pillPaint.setAlpha((int) (baseAlpha * (labelLight ? 0.50f : 0.36f)));
+            float radius = pillRect.height() * 0.5f;
+            textCanvas.drawRoundRect(pillRect, radius, radius, pillPaint);
+            labelPaint.setAlpha((int) (baseAlpha * 0.92f));
+            textCanvas.drawText(message, 0f, baseline, labelPaint);
+            textCanvas.restoreToCount(save);
+        }
     }
 
     @Override public void drawInterlude(Canvas canvas, float cx, float top, float size, int seed,
