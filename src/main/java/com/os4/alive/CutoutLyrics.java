@@ -132,7 +132,7 @@ final class CutoutLyrics implements AliveMetaphorRenderer {
     }
 
     /** Letters of these scripts stand alone; others (Arabic, Thai, Indic) are cut out a word at a time. */
-    private static boolean separable(String word) {
+    static boolean separable(String word) {
         for (int i = 0; i < word.length(); i += Character.charCount(word.codePointAt(i))) {
             Character.UnicodeScript s = Character.UnicodeScript.of(word.codePointAt(i));
             if (s != Character.UnicodeScript.LATIN && s != Character.UnicodeScript.CYRILLIC
@@ -496,7 +496,7 @@ final class CutoutLyrics implements AliveMetaphorRenderer {
 
     private int backingFrom;
 
-    private static int partTime(AliveLyricLine line, int i) {
+    static int partTime(AliveLyricLine line, int i) {
         int length = line.aliveText().length();
         if (!line.aliveHasWords()) {
             return line.aliveStart() + (int) ((long) (line.aliveEnd() - line.aliveStart()) * i / Math.max(1, length));

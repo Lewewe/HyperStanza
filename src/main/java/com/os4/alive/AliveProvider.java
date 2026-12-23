@@ -41,7 +41,7 @@ public final class AliveProvider extends ContentProvider {
     }
 
     private int mode() {
-        return Math.max(0, Math.min(AliveLyricsEffects.CUTOUT, prefs.getInt("mode", 0)));
+        return Math.max(0, Math.min(AliveLyricsEffects.POSTER, prefs.getInt("mode", 0)));
     }
 
     private Bundle state() {
@@ -70,6 +70,7 @@ public final class AliveProvider extends ContentProvider {
         choices.add(c.getString(R.string.schema_mode_eye_candy));
         choices.add(c.getString(R.string.schema_mode_metaphor));
         choices.add(c.getString(R.string.schema_mode_cutout));
+        choices.add(c.getString(R.string.schema_mode_poster));
 
         Bundle choice = new Bundle();
         choice.putString("type", "choice");
@@ -103,7 +104,7 @@ public final class AliveProvider extends ContentProvider {
             if (!host && !own) throw new SecurityException("Only the host can configure HyperStanza");
             if (data != null) {
                 if (data.containsKey("mode")) {
-                    prefs.edit().putInt("mode", Math.max(0, Math.min(AliveLyricsEffects.CUTOUT, data.getInt("mode")))).apply();
+                    prefs.edit().putInt("mode", Math.max(0, Math.min(AliveLyricsEffects.POSTER, data.getInt("mode")))).apply();
                 }
                 if (data.containsKey("hostBlocked")) {
                     prefs.edit().putBoolean("hostBlocked", data.getBoolean("hostBlocked")).apply();
