@@ -77,8 +77,9 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
     private static final int[] INTERLUDE_KINDS = {KIND_VOID, KIND_MACRO, KIND_PULLBACK, KIND_WIDE, KIND_DUTCH};
     private static final float[] INTERLUDE_WEIGHTS = {3f, 2f, 1.5f, 1.5f, 1f};
     /** Line-timed lyrics have no word onsets to cut on: one centred shot per line. */
-    private static final int[] LINE_KINDS = {KIND_WIDE, KIND_CLOSE, KIND_DUTCH, KIND_MACRO, KIND_VOID};
-    private static final float[] LINE_WEIGHTS = {2.5f, 2f, 2f, 1.5f, 1f};
+    private static final int[] LINE_KINDS = {KIND_WIDE, KIND_CLOSE, KIND_PULLBACK};
+    private static final float[] LINE_WEIGHTS = {2.5f, 2f, 2.5f};
+    private static final int LINE_ROW_STAGGER_MS = 150;
 
     private static final float[] SCREEN_ANGLES = {0.26f, 0.52f, 0.79f, 1.31f};
 
@@ -313,7 +314,7 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         float t = ms / 1000f;
         float bandH = Math.max(1f, bandBottom - bandTop);
         Shot shot = shotAt(cue, t);
-        Pose pose = resolvePose(cue, shot, t, width, height);
+        Pose pose = resolvePose(cue, shot, t, width, height, bandTop, bandBottom);
         keepSungVisible(cue, pose, width, height, bandTop, bandBottom, clockMs);
 
         int save = canvas.save();
@@ -352,6 +353,7 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
             textFx.setFloatUniform("uSize", (float) w, (float) h);
             textFx.setFloatUniform("uClockTop", clockTop);
             textFx.setFloatUniform("uClockFade", 26f * density);
+            textFx.setFloatUniform("uLine", cue.lineTimed ? 1f : 0f);
             textFx.setFloatUniform("uInk", ink[0], ink[1], ink[2]);
             textFx.setFloatUniform("uTone", tone[0], tone[1], tone[2]);
             textEffect = RenderEffect.createRuntimeShaderEffect(textFx, "uText");
@@ -630,7 +632,8 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         int wordCount = 0;
         for (Token token : tokArr) if (!token.space) wordCount++;
 
-        String comp = pickComposition(rng, charCount, wordCount, cjkRatio);
+        boolean lineTimed = !line.aliveHasWords();
+        String comp = pickComposition(rng, charCount, wordCount, cjkRatio, lineTimed);
         Builder b = new Builder(text, ct0, ct1, advCache, tokArr, rng, false);
         switch (comp) {
             case "column": layoutColumn(b); break;
@@ -638,6 +641,10 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
             case "stair": layoutStair(b, widths, totalW, false); break;
             case "scatter": layoutScatter(b, widths, totalW); break;
             case "justify": layoutJustify(b, widths, totalW); break;
+            case "stack": layoutStack(b, widths, totalW); break;
+            case "step": layoutStep(b, widths, totalW); break;
+            case "arc": layoutArc(b, widths, totalW); break;
+            case "wave": layoutWave(b, widths, totalW); break;
             default: layoutBlock(b, widths, totalW); break;
         }
         finishLayout(cue, b, rng);
@@ -657,8 +664,8 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         cue.glyphs = b.glyphs.toArray(new MGlyph[0]);
         cue.words = wordList.toArray(new MWord[0]);
 
-        boolean lineTimed = !line.aliveHasWords();
         cue.lineTimed = lineTimed;
+        if (lineTimed) staggerLineRows(cue, lineStart);
         float pace = 1f;
         float duration = Math.max(0.2f, cue.singEnd - cue.start);
         int count = lineTimed ? 1 : Math.max(1, Math.min(7, Math.round(duration * pace / 2.6f)));
@@ -714,15 +721,24 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         return h ^ (h >>> 31);
     }
 
-    private String pickComposition(Rng rng, int chars, int words, float cjkRatio) {
-        int[] kinds = new int[6];
-        float[] weights = new float[6];
+    private String pickComposition(Rng rng, int chars, int words, float cjkRatio, boolean lineTimed) {
+        if (lineTimed) {
+            // Line-synced lyrics arrive all at once: keep simple, readable layouts only.
+            if (chars <= 4) return rng.chance(0.5f) ? "block" : "step";
+            if (cjkRatio < 0.5f && words >= 3) return rng.chance(0.5f) ? "justify" : "stack";
+            int pick = rng.range(3);
+            return pick == 0 ? "stack" : pick == 1 ? "step" : "block";
+        }
+        int[] kinds = new int[8];
+        float[] weights = new float[8];
         kinds[0] = 0; weights[0] = 2f; // block
         kinds[1] = 1; weights[1] = words >= 3 ? 3f : 0f; // justify
         kinds[2] = 2; weights[2] = chars >= 6 ? 2f : 0f; // stair
         kinds[3] = 3; weights[3] = words >= 2 ? 2.5f : 0f; // hero
         kinds[4] = 4; weights[4] = cjkRatio > 0.7f && chars >= 2 && chars <= 16 ? 2f : 0f; // column
         kinds[5] = 5; weights[5] = words >= 3 ? 1.5f : 0f; // scatter
+        kinds[6] = 6; weights[6] = words >= 2 ? 2.2f : 0f; // arc
+        kinds[7] = 7; weights[7] = chars >= 6 ? 2f : 0f; // wave
         float total = 0f;
         for (float w : weights) total += w;
         float roll = rng.next() * total;
@@ -735,6 +751,8 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
                     case 3: return "hero";
                     case 4: return "column";
                     case 5: return "scatter";
+                    case 6: return "arc";
+                    case 7: return "wave";
                     default: return "block";
                 }
             }
@@ -903,6 +921,118 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
                 prev = ti;
             }
             y += h * 1.08f;
+        }
+    }
+
+    private void layoutStack(Builder b, float[] widths, float totalW) {
+        float maxW = clamp((float) Math.sqrt(totalW * 1.9f), 3f, 8f);
+        List<List<Integer>> rows = wrapRows(b.tokens, widths, maxW);
+        float[] sizes = new float[widths.length];
+        java.util.Arrays.fill(sizes, 1f);
+        float maxRow = 0f;
+        for (List<Integer> row : rows) maxRow = Math.max(maxRow, rowWidth(b.tokens, row, widths, sizes));
+        float y = 0f;
+        for (List<Integer> row : rows) {
+            float h = rowHeight(row, sizes);
+            float x = -maxRow * 0.5f;
+            int prev = -1;
+            for (int ti : row) {
+                if (prev >= 0) x += tokenGap(b.tokens, prev, ti);
+                x = b.placeToken(ti, x, y + h * 0.5f, 1f, 0f, 0f, 0f);
+                prev = ti;
+            }
+            y += h * 1.08f;
+        }
+    }
+
+    private void layoutStep(Builder b, float[] widths, float totalW) {
+        float maxW = clamp((float) Math.sqrt(totalW * 1.8f), 3f, 8f);
+        List<List<Integer>> rows = wrapRows(b.tokens, widths, maxW);
+        float[] sizes = new float[widths.length];
+        float y = 0f;
+        for (int r = 0; r < rows.size(); r++) {
+            List<Integer> row = rows.get(r);
+            float scale = (r & 1) == 0 ? 0.94f : 1.06f;
+            java.util.Arrays.fill(sizes, 1f);
+            for (int ti : row) sizes[ti] = scale;
+            float rowW = rowWidth(b.tokens, row, widths, sizes);
+            float h = rowHeight(row, sizes);
+            float shift = rows.size() > 1 ? ((r & 1) == 0 ? -0.14f : 0.14f) : 0f;
+            float x = -rowW * 0.5f + shift;
+            int prev = -1;
+            for (int ti : row) {
+                if (prev >= 0) x += tokenGap(b.tokens, prev, ti) * sizes[ti];
+                x = b.placeToken(ti, x, y + h * 0.5f, sizes[ti], 0f, 0f, 0f);
+                prev = ti;
+            }
+            y += h * 1.04f;
+        }
+    }
+
+    private void layoutArc(Builder b, float[] widths, float totalW) {
+        float maxW = clamp((float) Math.sqrt(totalW * 1.8f), 3f, 8f);
+        List<List<Integer>> rows = wrapRows(b.tokens, widths, maxW);
+        float[] sizes = new float[widths.length];
+        java.util.Arrays.fill(sizes, 1f);
+        float y = 0f;
+        for (List<Integer> row : rows) {
+            float rowW = rowWidth(b.tokens, row, widths, sizes);
+            float h = rowHeight(row, sizes);
+            float x = -rowW * 0.5f;
+            int prev = -1;
+            for (int ti : row) {
+                if (prev >= 0) x += tokenGap(b.tokens, prev, ti);
+                float center = rowW > 0.01f ? clamp01((x + widths[ti] * 0.5f) / rowW) : 0.5f;
+                float lift = (float) Math.sin(center * Math.PI) * 0.34f;
+                float tilt = (center - 0.5f) * 0.28f;
+                x = b.placeToken(ti, x, y + h * 0.5f - lift, 1f, tilt, 0f, 0f);
+                prev = ti;
+            }
+            y += h;
+        }
+    }
+
+    private void layoutWave(Builder b, float[] widths, float totalW) {
+        float maxW = clamp((float) Math.sqrt(totalW * 1.9f), 3.2f, 8f);
+        List<List<Integer>> rows = wrapRows(b.tokens, widths, maxW);
+        float[] sizes = new float[widths.length];
+        java.util.Arrays.fill(sizes, 1f);
+        float y = 0f;
+        for (int r = 0; r < rows.size(); r++) {
+            List<Integer> row = rows.get(r);
+            float rowW = rowWidth(b.tokens, row, widths, sizes);
+            float h = rowHeight(row, sizes);
+            float x = -rowW * 0.5f;
+            int prev = -1;
+            int count = Math.max(1, row.size());
+            int pos = 0;
+            for (int ti : row) {
+                if (prev >= 0) x += tokenGap(b.tokens, prev, ti);
+                float phase = count <= 1 ? 0f : (pos / (float) (count - 1)) * 2f - 1f;
+                float waveY = (float) Math.sin(phase * Math.PI * 0.5f + r * 0.7f) * 0.22f;
+                float tilt = (float) Math.cos(phase * Math.PI * 0.5f) * ((r & 1) == 0 ? 0.09f : -0.09f);
+                x = b.placeToken(ti, x, y + h * 0.5f + waveY, 1f, tilt, 0f, 0f);
+                prev = ti;
+                pos++;
+            }
+            y += h;
+        }
+    }
+
+    private void staggerLineRows(Cue cue, int lineStart) {
+        if (cue.glyphs.length == 0) return;
+        Integer[] order = new Integer[cue.glyphs.length];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> Float.compare(cue.glyphs[a].y, cue.glyphs[b].y));
+        int row = -1;
+        float lastY = Float.NaN;
+        for (int idx : order) {
+            MGlyph g = cue.glyphs[idx];
+            if (Float.isNaN(lastY) || Math.abs(g.y - lastY) > 0.25f) {
+                row++;
+                lastY = g.y;
+            }
+            g.t0 = lineStart + row * LINE_ROW_STAGGER_MS;
         }
     }
 
@@ -1365,7 +1495,8 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
 
     // ------------------------------------------------------------------ camera
 
-    private Pose resolvePose(Cue cue, Shot shot, float time, float width, float height) {
+    private Pose resolvePose(Cue cue, Shot shot, float time, float width, float height,
+                             float bandTop, float bandBottom) {
         Pose pose = new Pose();
         if (shot == null) {
             pose.pxPerEm = height / 2.2f;
@@ -1447,8 +1578,18 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         float s = Math.abs((float) Math.sin(roll));
         float[] fit = {focus[0], focus[1],
                 focus[2] * c + focus[3] * s, focus[2] * s + focus[3] * c};
-        float distance = Math.max(0.05f, fitDistance(fit, margin, aspect) * creep);
-        float visible = 2f * distance * FOV_TAN;
+        float visible;
+        if (cue.lineTimed) {
+            // The lyric band is only part of the full-screen view, so fit line-synced text to it.
+            float safeH = Math.max(1f, (bandBottom - bandTop) * 0.84f);
+            float safeW = Math.max(1f, width * 0.84f);
+            float needH = fit[3] * height / safeH;
+            float needW = fit[2] * height / safeW;
+            visible = Math.max(0.05f, Math.max(needH, needW) * margin * creep);
+        } else {
+            float distance = Math.max(0.05f, fitDistance(fit, margin, aspect) * creep);
+            visible = 2f * distance * FOV_TAN;
+        }
         float phase = shot.seed * 40f;
         float drift = 0.008f * visible;
         pose.x = focus[0] - shot.offsetX * visible + wobble(time, phase) * drift;
@@ -1492,6 +1633,11 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
             float sy = height * 0.5f + ry;
             minX = Math.min(minX, sx); maxX = Math.max(maxX, sx);
             minY = Math.min(minY, sy); maxY = Math.max(maxY, sy);
+        }
+        if (cue.lineTimed) {
+            pose.shiftX = width * 0.5f - (minX + maxX) * 0.5f;
+            pose.shiftY = (bandTop + bandBottom) * 0.5f - (minY + maxY) * 0.5f;
+            return;
         }
         float shiftX = fitShift(minX, maxX, pad, width - pad);
         float halfW = (maxX - minX) * 0.5f;
@@ -1625,7 +1771,9 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         for (MGlyph g : cue.glyphs) {
             float age = (ms - g.t0) / 1000f;
             boolean on = age >= 0f;
-            float set = on ? 1f - (float) Math.exp(-age * 4.5f) : 0f;
+            if (cue.lineTimed && !on) continue;
+            float rate = cue.lineTimed ? 3.2f : 4.5f;
+            float set = on ? 1f - (float) Math.exp(-age * rate) : 0f;
             float solid = on ? set : 0f;
             float dim = on ? (1f - set) * 0.85f : 0.85f;
             if (solid <= 0.004f && dim <= 0.004f) continue;
@@ -1958,6 +2106,7 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
             uniform float2 uSize;
             uniform float uClockTop;
             uniform float uClockFade;
+            uniform float uLine;
             uniform float3 uInk;
             uniform float3 uTone;
 
@@ -1983,7 +2132,7 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
                 float2 halfSize = max(uSize * 0.5, float2(1.0));
                 float2 dc = (coord - uSize * 0.5) / halfSize;
                 float dist = length(dc);
-                float radial = smoothstep(0.55, 1.05, dist);
+                float radial = smoothstep(0.55, 1.05, dist) * (1.0 - 0.8 * uLine);
                 float topFade = 1.0 - smoothstep(uClockTop, uClockTop + uClockFade, coord.y);
                 float fadeAmt = clamp(max(radial, topFade), 0.0, 1.0);
                 float fade = 1.0 - fadeAmt;
