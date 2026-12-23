@@ -15,6 +15,10 @@ public final class AliveLyricsEffects {
     public static final int METAPHOR = 4;
     /** Ransom-note letters; see CutoutLyrics. Everywhere else it behaves as METAPHOR. */
     public static final int CUTOUT = 5;
+    /** Music-video poster type; see PosterLyrics. */
+    public static final int POSTER = 6;
+    /** Hand-made lyric video type; see DoodleLyrics. */
+    public static final int DOODLE = 7;
 
     private static final int TRAIL_MS_SUBTLE = 260;
     private static final int TRAIL_MS_DRAMATIC = 460;
