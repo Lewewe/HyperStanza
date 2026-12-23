@@ -22,6 +22,7 @@
 | 🎭 **Dramatic** | Larger word motion, stronger glow, trails and breathing |
 | ✨ **Eye-candy** | Focus pulls, flying words and bolder line transitions |
 | 🖋️ **Metaphor** | Full-screen ink and halftone film with hard-cut camera angles, driven by an AGSL text shader |
+| ✂️ **Cut-out** | Ransom-note letters pasted on as they are sung, then thrown off the page |
 
 The Metaphor style keeps the lyrics centered and blurs/fades them near the screen edges and the lock screen clock. It is SDR-only and has a direct-canvas fallback if the GPU shader is unavailable.
 
@@ -31,7 +32,7 @@ The Metaphor style keeps the lyrics centered and blurs/fades them near the scree
 
 1. In HyperMusicCover-Enhanced, open **Extensions → HyperStanza → Download**. You can also install the APK from Releases.
 2. If HyperMusicCover-Enhanced already loaded an older HyperStanza, open **Extensions → HyperStanza** and tap **Restart System UI**, or restart System UI manually.
-3. Pick an **Alive lyric effect** (Subtle, Dramatic, Eye-candy, or Metaphor) in the extension settings.
+3. Pick an **Alive lyric effect** (Subtle, Dramatic, Eye-candy, Metaphor, or Cut-out) in the extension settings.
 4. Play a song with timed lyrics. The preview on the HyperStanza page follows the selected style.
 
 All settings live in HyperMusicCover-Enhanced.

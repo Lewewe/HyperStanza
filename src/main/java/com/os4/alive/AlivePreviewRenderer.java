@@ -50,7 +50,8 @@ final class AlivePreviewRenderer implements AlivePreview {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bgPaint = new Paint();
     private final Paint glowPaint = new Paint();
-    private MetaphorLyrics metaphor;
+    private final boolean cutout;
+    private com.os4.musiccover.aliveapi.AliveMetaphorRenderer metaphor;
     private String liveText;
     private PreviewLine liveLine;
     private int liveVersion;
@@ -63,6 +64,7 @@ final class AlivePreviewRenderer implements AlivePreview {
         this.context = app != null ? app : context;
         this.density = density;
         this.mode = AliveLyricsEffects.clampMode(mode);
+        this.cutout = mode == AliveLyricsEffects.CUTOUT;
         textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.LEFT);
         fillPaint.setTypeface(textPaint.getTypeface());
@@ -109,8 +111,10 @@ final class AlivePreviewRenderer implements AlivePreview {
 
     private void drawMetaphor(Canvas canvas, int width, int height, long timeMs) {
         if (metaphor == null) {
-            metaphor = new MetaphorLyrics(context, density, new PreviewHost());
+            metaphor = cutout ? new CutoutLyrics(density, new PreviewHost())
+                    : new MetaphorLyrics(context, density, new PreviewHost());
         }
+        if (cutout) drawBackdrop(canvas, width, height, timeMs);
         if (liveLine != null) {
             List<AliveLyricLine> lines = Arrays.asList(liveLine);
             metaphor.draw(canvas, width, height, height * 0.18f, height * 0.84f,

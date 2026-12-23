@@ -28,7 +28,13 @@ public final class AliveEngineImpl implements AliveEngine {
 
     @Override public boolean eyeCandy(int mode) { return AliveLyricsEffects.eyeCandy(mode); }
 
-    @Override public boolean metaphor(int mode) { return AliveLyricsEffects.metaphor(mode); }
+    // The host asks this with the current mode before it draws; the renderer factory is not told it.
+    private volatile boolean cutout;
+
+    @Override public boolean metaphor(int mode) {
+        cutout = mode == AliveLyricsEffects.CUTOUT;
+        return AliveLyricsEffects.metaphor(mode);
+    }
 
     @Override public float glowMultiplier(int mode) { return AliveLyricsEffects.glowMultiplier(mode); }
 
@@ -106,7 +112,23 @@ public final class AliveEngineImpl implements AliveEngine {
 
     @Override public AliveMetaphorRenderer createMetaphorRenderer(Context context, float density,
                                                                AliveHost host) {
-        return new MetaphorLyrics(context, density, host);
+        AliveMetaphorRenderer ink = new MetaphorLyrics(context, density, host);
+        AliveMetaphorRenderer paper = new CutoutLyrics(density, host);
+        return new AliveMetaphorRenderer() {
+            @Override public void draw(Canvas canvas, int width, int height, float bandTop,
+                    float bandBottom, java.util.List<? extends AliveLyricLine> lines, int focus,
+                    int dotsFor, int ms, float alpha, boolean still, int linesVersion) {
+                (cutout ? paper : ink).draw(canvas, width, height, bandTop, bandBottom, lines,
+                        focus, dotsFor, ms, alpha, still, linesVersion);
+            }
+
+            @Override public void drawHdr(Canvas canvas, int width, int height, float bandTop,
+                    float bandBottom, java.util.List<? extends AliveLyricLine> lines, int focus,
+                    int dotsFor, int ms, float alpha, int linesVersion) {
+                (cutout ? paper : ink).drawHdr(canvas, width, height, bandTop, bandBottom, lines,
+                        focus, dotsFor, ms, alpha, linesVersion);
+            }
+        };
     }
 
     @Override public AlivePreview createPreview(Context context, float density, int mode) {

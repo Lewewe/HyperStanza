@@ -9,5 +9,6 @@
     <string name="schema_mode_dramatic">Dramatic</string>
     <string name="schema_mode_eye_candy">Eye-candy</string>
     <string name="schema_mode_metaphor">Metaphor</string>
+    <string name="schema_mode_cutout">Cut-out</string>
 
 </resources>
