@@ -602,6 +602,10 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
             for (int x = 0; x < GRID; x++) ink[y][x] = android.graphics.Color.alpha(bitmap.getPixel(x, y)) > 110;
         }
         bitmap.recycle();
+        if (g.dense) {
+            slit(g, ink, cell, left, top);
+            return;
+        }
         List<float[]> shapes = ShapeLetters.shapes(ink, (long) (g.x * 31f + g.y));
         android.graphics.Matrix place = new android.graphics.Matrix();
         place.setScale(cell, cell);
@@ -629,6 +633,28 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
             g.blocks[i] = free;
             g.mosaic.addPath(free);
         }
+    }
+
+    /** A dense character keeps its own shape, slit where its strokes meet so it still reads. */
+    private void slit(Glyph g, boolean[][] ink, float cell, float left, float top) {
+        paint.setStyle(Paint.Style.FILL_AND_STROKE);
+        paint.setStrokeWidth(g.size * .02f);
+        g.mosaic = new Path();
+        paint.getFillPath(g.path, g.mosaic);
+        paint.setStyle(Paint.Style.FILL);
+        for (float[] j : ShapeLetters.joints(ink)) {
+            float d = Math.max(.001f, (float) Math.hypot(j[2], j[3]));
+            float ax = j[2] / d * .5f, ay = j[3] / d * .5f;           // half the gap, along the stroke
+            float bx = -j[3] / d * j[4], by = j[2] / d * j[4];        // half the cut, across it
+            Path gap = new Path();
+            gap.moveTo(left + (j[0] - ax - bx) * cell, top + (j[1] - ay - by) * cell);
+            gap.lineTo(left + (j[0] + ax - bx) * cell, top + (j[1] + ay - by) * cell);
+            gap.lineTo(left + (j[0] + ax + bx) * cell, top + (j[1] + ay + by) * cell);
+            gap.lineTo(left + (j[0] - ax + bx) * cell, top + (j[1] - ay + by) * cell);
+            gap.close();
+            g.mosaic.op(gap, Path.Op.DIFFERENCE);
+        }
+        g.blocks = new Path[]{g.mosaic};
     }
 
     private void chunk(Canvas canvas, Path path, float grow, float a, int frame) {
@@ -737,8 +763,8 @@ final class DoodleLyrics implements AliveMetaphorRenderer {
                 fill(canvas, g.path, g.size * .13f, tint, a);
                 fill(canvas, g.path, g.size * .045f, 0xFF101014, a);
                 paint.setPathEffect(null);
-            } else if (g.dense || g.size < 56f * density) {
-                // Blocks would not read: solid letters.
+            } else if (g.size < 56f * density) {
+                // Too small for blocks to read: solid letters.
                 chunk(canvas, g.path, g.size * .07f, a, frame);
             } else {
                 if (g.mosaic == null) build(g);

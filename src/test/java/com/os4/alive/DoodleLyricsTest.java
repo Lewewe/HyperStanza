@@ -40,9 +40,19 @@ public class DoodleLyricsTest {
         assertEquals(0, ShapeLetters.shapes(new boolean[64][64], 1).size());
     }
 
-    @Test public void onlyChineseCharactersStaySolid() {
+    @Test public void onlyChineseCharactersAreDense() {
         org.junit.Assert.assertTrue(DoodleLyrics.dense("\u7a7a"));
         org.junit.Assert.assertFalse(DoodleLyrics.dense("\u3061"));
         org.junit.Assert.assertFalse(DoodleLyrics.dense("Tiny"));
+    }
+
+    @Test public void aBranchingStrokeGetsASlit() {
+        boolean[][] ink = new boolean[64][64];
+        for (int i = 6; i < 58; i++) {
+            for (int w = 28; w < 34; w++) ink[i][w] = ink[w][i] = true;
+        }
+        java.util.List<float[]> joints = ShapeLetters.joints(ink);
+        org.junit.Assert.assertFalse(joints.isEmpty());
+        for (float[] j : joints) org.junit.Assert.assertTrue(j[0] > 0 && j[0] < 64 && j[1] > 0 && j[1] < 64);
     }
 }

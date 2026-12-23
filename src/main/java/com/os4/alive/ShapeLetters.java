@@ -47,6 +47,64 @@ final class ShapeLetters {
         return fitted(blocks, columns, rows);
     }
 
+    /**
+     * Where one stroke of a letter should be slit from the next: {x, y, direction x, direction y,
+     * half the slit's length}, in grid cells. For characters too dense to rebuild from blocks.
+     */
+    static List<float[]> joints(boolean[][] ink) {
+        int rows = ink.length, columns = ink[0].length, area = 0, spine = 0;
+        boolean[][] on = new boolean[rows][];
+        for (int y = 0; y < rows; y++) {
+            on[y] = ink[y].clone();
+            for (boolean cell : on[y]) if (cell) area++;
+        }
+        thin(on);
+        for (boolean[] row : on) for (boolean cell : row) if (cell) spine++;
+        float width = Math.max(3f, Math.min(12f, area / (float) Math.max(1, spine)));
+        boolean[][] walked = new boolean[rows][columns];
+        List<float[]> out = new ArrayList<>();
+        for (List<float[]> path : trace(on)) {
+            if (length(path, 0) > width * 2.2f) {
+                // Where it branches off, or runs into, a stroke already walked: a little way along.
+                boolean from = near(walked, path.get(0)), into = near(walked, path.get(path.size() - 1));
+                List<float[]> line = smooth(path);
+                if (from) mark(out, line, width);
+                if (into) {
+                    List<float[]> back = new ArrayList<>(line);
+                    java.util.Collections.reverse(back);
+                    mark(out, back, width);
+                }
+                List<List<float[]>> parts = cut(line, width * 5f);
+                for (int i = 1; i < parts.size(); i++) out.add(joint(parts.get(i), 0, width));
+            }
+            for (float[] p : path) walked[(int) p[1]][(int) p[0]] = true;
+        }
+        return out;
+    }
+
+    private static boolean near(boolean[][] walked, float[] p) {
+        for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) if (at(walked, (int) p[0] + x, (int) p[1] + y)) return true;
+        }
+        return false;
+    }
+
+    private static void mark(List<float[]> out, List<float[]> line, float width) {
+        float run = 0f;
+        for (int i = 1; i < line.size(); i++) {
+            run += distance(line.get(i - 1), line.get(i));
+            if (run >= width * .85f) {
+                out.add(joint(line, i, width));
+                return;
+            }
+        }
+    }
+
+    private static float[] joint(List<float[]> line, int i, float width) {
+        float[] a = line.get(Math.max(0, i - 2)), b = line.get(Math.min(line.size() - 1, i + 3));
+        return new float[]{line.get(i)[0], line.get(i)[1], b[0] - a[0], b[1] - a[1], width * .8f};
+    }
+
     private static float area(float[] p) {
         float sum = 0f;
         for (int i = 0, j = p.length - 2; i < p.length; j = i, i += 2) sum += p[j] * p[i + 1] - p[i] * p[j + 1];
