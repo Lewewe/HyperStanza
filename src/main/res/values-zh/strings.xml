@@ -9,5 +9,6 @@
     <string name="schema_mode_dramatic">鲜明</string>
     <string name="schema_mode_eye_candy">绚丽</string>
     <string name="schema_mode_metaphor">隐喻</string>
+    <string name="schema_mode_cutout">剪贴字</string>
 
 </resources>

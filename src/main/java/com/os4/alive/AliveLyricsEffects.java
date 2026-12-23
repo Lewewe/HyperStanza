@@ -13,6 +13,8 @@ public final class AliveLyricsEffects {
     public static final int EYE_CANDY = 3;
     /** Full-screen ink/halftone style; see MetaphorLyrics. */
     public static final int METAPHOR = 4;
+    /** Ransom-note letters; see CutoutLyrics. Everywhere else it behaves as METAPHOR. */
+    public static final int CUTOUT = 5;
 
     private static final int TRAIL_MS_SUBTLE = 260;
     private static final int TRAIL_MS_DRAMATIC = 460;
