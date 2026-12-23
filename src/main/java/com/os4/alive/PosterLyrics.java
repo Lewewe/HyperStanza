@@ -21,7 +21,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
     private static final int LEAVE_MS = 350;
     private static final int STRESS_MS = 900;
     private static final int PART_WIDTH = 26;
-    private static final int SIDES = 0, ARC = 1, GIANT = 2;
+    private static final int SIDES = 0, ARC = 1, GIANT = 2, WALL = 3, STRIPS = 4;
     /** Fill, extrusion. */
     private static final int[][] INKS = {
             {0xFFFF9444, 0xFF15579E}, {0xFF3D93E6, 0xFF0D2F66},
@@ -51,6 +51,10 @@ final class PosterLyrics implements AliveMetaphorRenderer {
     private float ring, ringY, leftRing, leftRingY;
     private float pace = 1f;
     private int ringAt;
+    // The wall and the label strips are drawn straight from the text, not from glyphs.
+    private int flat = -1, flatAt;
+    private String flatText = "";
+    private float flatTop, flatH;
     private int ink, leftInk, leftAt, lastMs, lastSlot = Integer.MIN_VALUE;
 
     /** How long the animations take against their normal length: a 3 s line rushes, a 7 s line lingers. */
@@ -248,11 +252,17 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         int roll = random.nextInt(8);
         float h = bandH - backingRoom, centre = bandTop + h * .5f;
         int style;
-        if (cells(text) <= 12) style = roll < 5 || units.length < 2 ? GIANT : SIDES;
+        if (cells(text) <= 14) style = roll < 3 ? GIANT : roll < 5 && units.length > 1 ? SIDES : WALL;
         else if (roll == 0) style = GIANT;
+        else if (roll >= 3 && roll <= 4) style = STRIPS;
         // Only scripts whose letters stand alone can bend around a circle.
         else style = roll <= 2 && CutoutLyrics.separable(text) ? ARC : SIDES;
-        if (style == SIDES) sides(units, at, random, width, bandTop, h);
+        if (style == WALL || style == STRIPS) {
+            flat = style;
+            flatText = text;
+            flatTop = bandTop;
+            flatH = h;
+        } else if (style == SIDES) sides(units, at, random, width, bandTop, h);
         else if (style == ARC) arc(text, width, centre, h);
         else rows(units, at, width * .94f, centre, h * .9f, width * .42f, false);
     }
@@ -308,6 +318,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             float before = ring;
             pace = pace(interlude ? 5000 : partEnd - partStart);
             ring = 0f;
+            flat = -1;
             lastSlot = slot;
             cacheKey = key;
             glyphs.clear();
@@ -340,6 +351,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
                     for (int i = first; i < glyphs.size(); i++) glyphs.get(i).backing = true;
                 }
             }
+            flatAt = ms;
             // A circle that stays between two curved lines does not fade in again.
             if (before == 0f || ring == 0f) ringAt = ms;
         }
@@ -359,6 +371,14 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             glyph(canvas, g, width, 0f, 1f, a * .85f, g.ink, false);
         }
         float in = still ? 1f : Math.max(0f, Math.min(1f, (ms - ringAt) / 300f));
+        if (!still && line != null) passing(canvas, width, line, ms, from, to, partStart, partEnd,
+                bandTop + bandH * .5f, a);
+        if (flat >= 0 && line != null) {
+            int sung = from;
+            while (sung < to && (still || timeOf(line, sung, from, to, partStart, partEnd) <= ms)) sung++;
+            if (flat == WALL) wall(canvas, width, sung - from, ms, still, a);
+            else strips(canvas, width, sung - from, ms, still, a);
+        }
         if (ring > 0f) disc(canvas, width, ring, ringY, ink, a * in);
         for (int i = 0; i < glyphs.size(); i++) {
             Glyph g = glyphs.get(i);
@@ -391,6 +411,103 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         }
     }
 
+    /** When character i of the line is sung; line-timed words stagger within their own part. */
+    private static int timeOf(AliveLyricLine line, int i, int from, int to, int partStart, int partEnd) {
+        return line.aliveHasWords()
+                ? CutoutLyrics.charTime(i, line.aliveText().length(), line.aliveStart(), line.aliveEnd(),
+                        line.aliveSylStart(), line.aliveSylEnd(), line.aliveCharEnd())
+                : CutoutLyrics.charTime(i - from, to - from, partStart, partEnd, null, null, null);
+    }
+
+    /** While a note is held its letter drifts across the page, larger than the screen is wide. */
+    private void passing(Canvas canvas, int width, AliveLyricLine line, int ms, int from, int to,
+                         int partStart, int partEnd, float centreY, float a) {
+        String text = line.aliveText();
+        for (int i = from; i < to; i++) {
+            int hold = CutoutLyrics.holdMs(i, line.aliveSylStart(), line.aliveSylEnd(), line.aliveCharEnd());
+            if (hold < STRESS_MS || Character.isWhitespace(text.charAt(i))
+                    || Character.isLowSurrogate(text.charAt(i))) continue;
+            float t = (ms - timeOf(line, i, from, to, partStart, partEnd)) / (float) hold;
+            if (t < 0f || t >= 1f) continue;
+            paint.setTextSize(width * 1.1f);
+            text(canvas, new String(Character.toChars(text.codePointAt(i))), width * (1.2f - 1.4f * t),
+                    centreY - (paint.ascent() + paint.descent()) * .5f, INKS[ink][0],
+                    a * .3f * Math.min(1f, Math.min(t, 1f - t) * 6f));
+            return;
+        }
+    }
+
+    /** One short line repeated until it covers the page, rows sliding opposite ways. */
+    private void wall(Canvas canvas, int width, int sung, int ms, boolean still, float a) {
+        float size = width * .15f;
+        float unit = measure(flatText, size);
+        if (unit > width * .9f) {
+            size *= width * .9f / unit;
+            unit = width * .9f;
+        }
+        unit += size * .5f;
+        String shown = flatText.substring(0, Math.min(sung, flatText.length()));
+        if (shown.isEmpty()) return;
+        paint.setTextSize(size);
+        paint.setTextAlign(Paint.Align.LEFT);
+        int rows = Math.max(1, (int) (flatH / (size * 1.25f)));
+        float top = flatTop + (flatH - rows * size * 1.25f) * .5f;
+        float slide = still ? 0f : (ms - flatAt) * .025f * density / pace;
+        int[] colors = INKS[ink];
+        for (int row = 0; row < rows; row++) {
+            float y = top + (row + .5f) * size * 1.25f - (paint.ascent() + paint.descent()) * .5f;
+            float x = ((row % 2 == 0 ? slide : -slide) + row * unit * .4f) % unit - unit;
+            for (; x < width; x += unit) {
+                if (row % 2 == 0) {
+                    text(canvas, shown, x - size * .04f, y + size * .04f, colors[1], a);
+                    text(canvas, shown, x, y, colors[0], a);
+                } else {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(1.2f * density);
+                    text(canvas, shown, x, y, colors[0], a * .8f);
+                    paint.setStyle(Paint.Style.FILL);
+                }
+            }
+        }
+        paint.setTextAlign(Paint.Align.CENTER);
+    }
+
+    /** A quiet line on two offset labels that slide in from the sides. */
+    private void strips(Canvas canvas, int width, int sung, int ms, boolean still, float a) {
+        List<Integer> at = new ArrayList<>();
+        String[] units = units(flatText, at);
+        if (units.length == 0) return;
+        int cut = units.length < 2 ? flatText.length() : at.get(half(units));
+        int[] colors = INKS[ink];
+        paint.setTextAlign(Paint.Align.LEFT);
+        for (int side = 0; side < 2; side++) {
+            int from = side == 0 ? 0 : cut, to = side == 0 ? cut : flatText.length();
+            if (from >= to || sung <= from) continue;
+            String whole = flatText.substring(from, to).trim();
+            float size = width * .085f;
+            float w = measure(whole, size);
+            if (w > width * .82f) {
+                size *= width * .82f / w;
+                w = width * .82f;
+            }
+            float pad = size * .45f, box = w + pad * 2f;
+            float in = still ? 1f : Math.min(1f, (ms - flatAt) / (260f * pace));
+            float away = (1f - in) * (1f - in) * width;
+            float x = side == 0 ? width * .04f - away : width * .96f - box + away;
+            float y = flatTop + flatH * (side == 0 ? .34f : .54f);
+            paint.setColor(colors[1]);
+            paint.setAlpha((int) (255 * a));
+            canvas.drawRect(x - size * .18f, y + size * .18f, x + box - size * .18f, y + size * 1.9f, paint);
+            paint.setColor(colors[0]);
+            paint.setAlpha((int) (255 * a));
+            canvas.drawRect(x, y, x + box, y + size * 1.72f, paint);
+            paint.setTextSize(size);
+            text(canvas, flatText.substring(from, Math.min(sung, to)).trim(), x + pad,
+                    y + size * .86f - (paint.ascent() + paint.descent()) * .5f, colors[1], a);
+        }
+        paint.setTextAlign(Paint.Align.CENTER);
+    }
+
     /** The solid circle a curved line bends around. */
     private void disc(Canvas canvas, int width, float radius, float centreY, int inkIndex, float a) {
         float cx = width * .5f, type = width * .11f;
@@ -412,10 +529,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         int current = -1, since = 0, gap = Integer.MAX_VALUE;
         for (int i = from; i < to; i++) {
             if (Character.isWhitespace(text.charAt(i)) || Character.isLowSurrogate(text.charAt(i))) continue;
-            int at = line.aliveHasWords()
-                    ? CutoutLyrics.charTime(i, text.length(), line.aliveStart(), line.aliveEnd(),
-                            line.aliveSylStart(), line.aliveSylEnd(), line.aliveCharEnd())
-                    : CutoutLyrics.charTime(i - from, to - from, partStart, partEnd, null, null, null);
+            int at = timeOf(line, i, from, to, partStart, partEnd);
             if (!still && at > ms) {
                 if (current >= 0) gap = at - (ms - since);
                 break;
