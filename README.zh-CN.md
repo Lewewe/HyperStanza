@@ -44,7 +44,7 @@
 
 需要 Android SDK 37 与 JDK 17+。存在本地 `keystore.properties` 时会用于 release 签名，否则回退到 debug 签名。
 
-也可以在 GitHub Actions 中构建（**Actions → Build**）。请先添加以下仓库 Secrets：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS` 和 `SIGNING_KEY_PASSWORD`。
+也可以在 GitHub Actions 中构建（**Actions → Build**）。请先添加以下仓库 Secrets：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS` 和 `SIGNING_KEY_PASSWORD`。勾选 **release** 会发布带 `v<versionName>` 标签的预发布版本并附上 APK，否则只上传工作流产物。
 
 ## 状态
 
@@ -52,7 +52,6 @@
 
 ## 致谢
 
-- 歌词动效（包括轻柔、鲜明、绚丽与隐喻）由 [puhboo](https://github.com/puhboo) 在 HyperStanza 独立为扩展之前为 HyperMusicCover-Enhanced 创作。
 - 隐喻风格改编自 [Folia 的 Metaphor 可视化效果](https://github.com/chthollyphile/folia-major)（AGPL-3.0-or-later）。
 - HyperStanza 实现了 [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced) 的歌词动效接口。
 

@@ -1,6 +1,7 @@
 name: Build
 
-# Manual build with the repository signing secrets. The APK is uploaded as a workflow artifact.
+# Manual build with the repository signing secrets. The APK is uploaded as a workflow artifact,
+# and optionally attached to a GitHub release when the release input is checked.
 on:
   workflow_dispatch:
     inputs:
@@ -12,9 +13,14 @@ on:
         description: 'Optional versionCode override (blank = default in build.gradle.kts)'
         required: false
         type: string
+      release:
+        description: 'Create a GitHub release tagged v<versionName> with the APK attached'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -77,6 +83,7 @@ jobs:
           mkdir -p dist
           file="HyperStanza-${version}.apk"
           cp build/outputs/apk/release/HyperStanza-release.apk "dist/${file}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "file=${file}" >> "$GITHUB_OUTPUT"
           echo "name=HyperStanza-${version}" >> "$GITHUB_OUTPUT"
 
@@ -86,3 +93,18 @@ jobs:
           path: dist/${{ steps.apk.outputs.file }}
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
+          FILE: dist/${{ steps.apk.outputs.file }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          gh release create "$tag" "$FILE" \
+            --title "HyperStanza ${VERSION}" \
+            --target "$GITHUB_SHA" \
+            --generate-notes \
+            --prerelease

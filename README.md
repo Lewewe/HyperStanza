@@ -44,7 +44,7 @@ All settings live in HyperMusicCover-Enhanced.
 
 Needs Android SDK 37 and JDK 17+. A local `keystore.properties` is used for release signing when present; otherwise the release build falls back to debug signing.
 
-The same build can be run from GitHub Actions (**Actions → Build**). Add these repository secrets first: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, and `SIGNING_KEY_PASSWORD`.
+The same build can be run from GitHub Actions (**Actions → Build**). Add these repository secrets first: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, and `SIGNING_KEY_PASSWORD`. Check **release** to publish a prerelease tagged `v<versionName>` with the APK attached; otherwise the APK is only uploaded as a workflow artifact.
 
 ## Status
 
@@ -52,7 +52,6 @@ Experimental alpha, tested on Xiaomi 13T Pro. Other devices and HyperOS versions
 
 ## Credits
 
-- Alive lyrics, including the Subtle, Dramatic, Eye-candy and Metaphor effects, were created by [puhboo](https://github.com/puhboo) for HyperMusicCover-Enhanced before HyperStanza became a separate extension.
 - The Metaphor style is an Android adaptation of [Folia's Metaphor visualizer](https://github.com/chthollyphile/folia-major) (AGPL-3.0-or-later).
 - HyperStanza implements the alive-lyrics API of [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced).
 
