@@ -115,10 +115,12 @@ public final class AliveEngineImpl implements AliveEngine {
         AliveMetaphorRenderer ink = new MetaphorLyrics(context, density, host);
         AliveMetaphorRenderer paper = new CutoutLyrics(density, host);
         AliveMetaphorRenderer poster = new PosterLyrics(density, host);
+        AliveMetaphorRenderer doodle = new DoodleLyrics(density, host);
         return new AliveMetaphorRenderer() {
             private AliveMetaphorRenderer pick() {
                 return drawMode == AliveLyricsEffects.CUTOUT ? paper
-                        : drawMode == AliveLyricsEffects.POSTER ? poster : ink;
+                        : drawMode == AliveLyricsEffects.POSTER ? poster
+                        : drawMode == AliveLyricsEffects.DOODLE ? doodle : ink;
             }
 
             @Override public void draw(Canvas canvas, int width, int height, float bandTop,

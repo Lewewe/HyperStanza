@@ -83,13 +83,13 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         return Math.max(1, n);
     }
 
-    private static int cells(String s) {
+    static int cells(String s) {
         int n = 0;
         for (int i = 0; i < s.length(); i++) n += wide(s.charAt(i)) ? 2 : 1;
         return n;
     }
 
-    private static boolean wide(int c) {
+    static boolean wide(int c) {
         Character.UnicodeScript s = Character.UnicodeScript.of(c);
         return s == Character.UnicodeScript.HAN || s == Character.UnicodeScript.HIRAGANA
                 || s == Character.UnicodeScript.KATAKANA;

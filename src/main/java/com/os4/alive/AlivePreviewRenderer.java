@@ -113,6 +113,7 @@ final class AlivePreviewRenderer implements AlivePreview {
         if (metaphor == null) {
             metaphor = style == AliveLyricsEffects.CUTOUT ? new CutoutLyrics(density, new PreviewHost())
                     : style == AliveLyricsEffects.POSTER ? new PosterLyrics(density, new PreviewHost())
+                    : style == AliveLyricsEffects.DOODLE ? new DoodleLyrics(density, new PreviewHost())
                     : new MetaphorLyrics(context, density, new PreviewHost());
         }
         if (style > AliveLyricsEffects.METAPHOR) drawBackdrop(canvas, width, height, timeMs);
