@@ -101,6 +101,7 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
 
     private final HashMap<String, InkMask> inkMasks = new HashMap<>();
     private final Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF maskRect = new RectF();
     private ColorFilter inkFilter, accentFilter;
     private int inkFilterRgb = -1, accentFilterRgb = -1;
@@ -316,6 +317,10 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         Shot shot = shotAt(cue, t);
         Pose pose = resolvePose(cue, shot, t, width, height, bandTop, bandBottom);
         keepSungVisible(cue, pose, width, height, bandTop, bandBottom, clockMs);
+        if (interlude) {
+            drawInterludeDots(canvas, width, bandTop, bandBottom, cue, t, alpha);
+            return;
+        }
 
         int save = canvas.save();
         canvas.clipRect(0f, 0f, width, height);
@@ -326,6 +331,34 @@ public final class MetaphorLyrics implements AliveMetaphorRenderer {
         }
         canvas.restoreToCount(save);
         drawBackings(canvas, width, bandTop, bandBottom, lines, focus, clockMs, alpha);
+    }
+
+    /** Three quiet dots across the lyric band while a long pause passes. */
+    private void drawInterludeDots(Canvas canvas, int width, float bandTop, float bandBottom,
+                                   Cue cue, float t, float alpha) {
+        float bandH = Math.max(1f, bandBottom - bandTop);
+        float span = Math.max(0.05f, cue.end - cue.start);
+        float progress = clamp01((t - cue.start) / span);
+        float r = Math.max(2f * density, Math.min(bandH * 0.075f, 5.5f * density));
+        float gap = 2.6f * r;
+        float cx = width * 0.5f;
+        float cy = (bandTop + bandBottom) * 0.5f;
+        float fade = 1f - clamp01((progress - 0.88f) / 0.12f);
+        if (fade <= 0.003f) return;
+        int rgb = Color.rgb(Math.round(clamp01(ink[0]) * 255f),
+                Math.round(clamp01(ink[1]) * 255f), Math.round(clamp01(ink[2]) * 255f));
+        dotPaint.setColor(rgb);
+        int save = canvas.save();
+        canvas.clipRect(0f, bandTop, width, bandBottom);
+        for (int i = 0; i < 3; i++) {
+            float appear = clamp01(progress * 4.5f - i);
+            if (appear <= 0.003f) continue;
+            float breath = 0.86f + 0.14f * (float) Math.sin(t * Math.PI * 2f / 1.6f + i * 0.7f);
+            float size = r * (0.55f + 0.45f * appear) * breath;
+            dotPaint.setAlpha((int) (255f * alpha * appear * fade * 0.86f));
+            canvas.drawCircle(cx + (i - 1) * gap, cy, size, dotPaint);
+        }
+        canvas.restoreToCount(save);
     }
 
     private boolean drawShaderGlyphs(Canvas canvas, Cue cue, Pose pose, int width, int height,

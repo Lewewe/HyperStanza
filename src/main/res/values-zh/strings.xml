@@ -13,4 +13,22 @@
     <string name="schema_mode_doodle">涂鸦</string>
     <string name="schema_mode_cutout">剪贴字</string>
 
+
+    <string name="schema_companion_group">节拍伙伴</string>
+    <string name="schema_companion">节拍伙伴</string>
+    <string name="schema_companion_summary">没有歌词时的节拍小伙伴：在歌词间奏会随低音节奏摇摆，没有歌词时显示伙伴页面。歌词按钮仍用于搜索歌词。</string>
+    <string name="schema_companion_players">节拍伙伴媒体播放器</string>
+    <string name="schema_companion_players_summary">选择哪些播放器可以带动节拍伙伴。全都不勾就是所有播放器都可以。</string>
+    <string name="schema_companion_players_all">所有媒体播放器</string>
+    <string name="schema_companion_players_empty">还没找到支持的播放器。先打开一个播放器，再回来打开这个菜单。</string>
+    <string name="schema_companion_players_done">完成</string>
+
+    <string name="companion_message_0">我们没有歌词，但还有一个朋友陪着你</string>
+    <string name="companion_message_1">暂时和我一起摇摆吧..</string>
+    <string name="companion_message_2">这首歌没有歌词，但节拍依然在</string>
+    <string name="companion_message_3">别担心，一切都会好起来的</string>
+    <string name="companion_message_4">没有歌词..</string>
+    <string name="companion_search_message_0">正在寻找歌词…</string>
+    <string name="companion_search_message_1">正在检查歌词…</string>
+    <string name="companion_search_message_2">正在搜索歌词…</string>
 </resources>

@@ -5,14 +5,22 @@ package com.os4.alive;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
+import android.service.media.MediaBrowserService;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 /** Settings and schema for the alive-lyrics extension; the host controls them over this bridge. */
 public final class AliveProvider extends ContentProvider {
@@ -51,6 +59,9 @@ public final class AliveProvider extends ContentProvider {
         out.putString("version", BuildConfig.VERSION_NAME);
         out.putInt("mode", mode());
         out.putInt("aliveFx", mode());
+        out.putBoolean("companion", prefs.getBoolean("companion", false));
+        out.putStringArrayList("companionPlayers",
+                new ArrayList<>(prefs.getStringSet("companionPlayers", Collections.emptySet())));
         out.putBoolean("hostBlocked", prefs.getBoolean("hostBlocked", false));
         out.putBoolean("setupReady", true);
         out.putBoolean("hookActive", true);
@@ -59,6 +70,27 @@ public final class AliveProvider extends ContentProvider {
         out.putLong("setupStartedAt", 0L);
         out.putInt("setupVersion", BuildConfig.VERSION_CODE);
         return out;
+    }
+
+    /** Installed packages that expose a standard media-session browser service. */
+    private void players(Context c, ArrayList<String> labels, ArrayList<String> packages) {
+        LinkedHashMap<String, String> found = new LinkedHashMap<>();
+        try {
+            PackageManager pm = c.getPackageManager();
+            Intent query = new Intent(MediaBrowserService.SERVICE_INTERFACE);
+            List<ResolveInfo> services = pm.queryIntentServices(query, PackageManager.MATCH_ALL);
+            for (ResolveInfo info : services) {
+                if (info.serviceInfo == null || info.serviceInfo.packageName == null) continue;
+                String packageName = info.serviceInfo.packageName;
+                CharSequence label = info.loadLabel(pm);
+                found.put(packageName, label == null ? packageName : label.toString());
+            }
+        } catch (Throwable ignored) {
+        }
+        for (String packageName : found.keySet()) {
+            packages.add(packageName);
+            labels.add(found.get(packageName));
+        }
     }
 
     private Bundle schema() {
@@ -85,31 +117,79 @@ public final class AliveProvider extends ContentProvider {
         Bundle group = new Bundle();
         group.putString("title", c.getString(R.string.schema_group));
         group.putParcelableArrayList("items", items);
+
+        Bundle companionSwitch = new Bundle();
+        companionSwitch.putString("type", "switch");
+        companionSwitch.putString("key", "companion");
+        companionSwitch.putString("title", c.getString(R.string.schema_companion));
+        companionSwitch.putString("summary", c.getString(R.string.schema_companion_summary));
+        ArrayList<Bundle> companionItems = new ArrayList<>();
+        companionItems.add(companionSwitch);
+
+        ArrayList<String> labels = new ArrayList<>();
+        ArrayList<String> packages = new ArrayList<>();
+        players(c, labels, packages);
+        if (!packages.isEmpty()) {
+            Bundle item = new Bundle();
+            item.putString("type", "multi");
+            item.putString("key", "companionPlayers");
+            item.putString("title", c.getString(R.string.schema_companion_players));
+            item.putString("summary", c.getString(R.string.schema_companion_players_summary));
+            item.putStringArrayList("choices", labels);
+            item.putStringArrayList("values", packages);
+            item.putString("all", c.getString(R.string.schema_companion_players_all));
+            item.putString("empty", c.getString(R.string.schema_companion_players_empty));
+            item.putString("done", c.getString(R.string.schema_companion_players_done));
+            item.putStringArray("requires", new String[]{"companion"});
+            companionItems.add(item);
+        }
+        Bundle companionGroup = new Bundle();
+        companionGroup.putString("title", c.getString(R.string.schema_companion_group));
+        companionGroup.putParcelableArrayList("items", companionItems);
+
         ArrayList<Bundle> groups = new ArrayList<>();
         groups.add(group);
+        groups.add(companionGroup);
         Bundle out = new Bundle();
         out.putParcelableArrayList("groups", groups);
         return out;
     }
 
     @Override public synchronized Bundle call(String method, String arg, Bundle data) {
-        boolean own = Binder.getCallingUid() == Process.myUid();
         int uid = Binder.getCallingUid();
+        boolean own = uid == Process.myUid();
         boolean wake = "wake".equals(method) && (uid == 0 || uid == Process.SHELL_UID);
         boolean host = host();
-        if (!own && !host && !wake) throw new SecurityException("Untrusted HyperStanza bridge caller");
+        // SystemUI runs the companion inside the loaded extension, so it may read the state.
+        boolean system = uid == Process.SYSTEM_UID || caller("com.android.systemui");
+        if (!own && !host && !wake && !system) throw new SecurityException("Untrusted HyperStanza bridge caller");
         if ("schema".equals(method)) {
             if (!host && !own) throw new SecurityException("Only the host can read the settings page");
             return schema();
         } else if ("configure".equals(method)) {
             if (!host && !own) throw new SecurityException("Only the host can configure HyperStanza");
             if (data != null) {
+                SharedPreferences.Editor edit = prefs.edit();
+                boolean changed = false;
                 if (data.containsKey("mode")) {
-                    prefs.edit().putInt("mode", Math.max(0, Math.min(AliveLyricsEffects.DOODLE, data.getInt("mode")))).apply();
+                    edit.putInt("mode", Math.max(0, Math.min(AliveLyricsEffects.DOODLE, data.getInt("mode"))));
+                    changed = true;
                 }
                 if (data.containsKey("hostBlocked")) {
-                    prefs.edit().putBoolean("hostBlocked", data.getBoolean("hostBlocked")).apply();
+                    edit.putBoolean("hostBlocked", data.getBoolean("hostBlocked"));
+                    changed = true;
                 }
+                if (data.containsKey("companion")) {
+                    edit.putBoolean("companion", data.getBoolean("companion"));
+                    changed = true;
+                }
+                if (data.containsKey("companionPlayers")) {
+                    ArrayList<String> list = data.getStringArrayList("companionPlayers");
+                    edit.putStringSet("companionPlayers",
+                            list == null ? new HashSet<>() : new HashSet<>(list));
+                    changed = true;
+                }
+                if (changed) edit.apply();
             }
             getContext().getContentResolver().notifyChange(URI, null);
             return state();
@@ -117,8 +197,8 @@ public final class AliveProvider extends ContentProvider {
             if (!host && !own) throw new SecurityException("Only the host can block HyperStanza");
             if (data != null) {
                 prefs.edit().putBoolean("hostBlocked", data.getBoolean("hostBlocked")).apply();
-                getContext().getContentResolver().notifyChange(URI, null);
             }
+            getContext().getContentResolver().notifyChange(URI, null);
             return state();
         } else if ("query".equals(method) || "wake".equals(method)
                 || "requestScopes".equals(method) || "prepareRestart".equals(method)) {

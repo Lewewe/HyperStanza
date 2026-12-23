@@ -191,7 +191,7 @@ public final class AliveLyricsEffects {
     }
 
     public static float interludeFaceScale(int mode) {
-        return eyeCandy(mode) ? 1.18f : 0.85f;
+        return eyeCandy(mode) ? 1.18f : 1.0f;
     }
 
     public static boolean interludeFollowsLyrics(int mode) {
