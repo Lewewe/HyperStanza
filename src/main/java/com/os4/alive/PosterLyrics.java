@@ -21,7 +21,8 @@ final class PosterLyrics implements AliveMetaphorRenderer {
     private static final int LEAVE_MS = 350;
     private static final int STRESS_MS = 900;
     private static final int PART_WIDTH = 26;
-    private static final int SIDES = 0, ARC = 1, GIANT = 2, WALL = 3, STRIPS = 4;
+    static final int SIDES = 0, ARC = 1, GIANT = 2, WALL = 3, STRIPS = 4, STAIRS = 5, HERO = 6,
+            COLUMNS = 7, RING = 8;
     /** Fill, extrusion. */
     private static final int[][] INKS = {
             {0xFFFF9444, 0xFF15579E}, {0xFF3D93E6, 0xFF0D2F66},
@@ -51,6 +52,9 @@ final class PosterLyrics implements AliveMetaphorRenderer {
     private float ring, ringY, leftRing, leftRingY;
     private float pace = 1f;
     private int ringAt;
+    // The full circle of type turns; its leaving copy keeps the angle it had.
+    private boolean turning, leftTurning;
+    private float turn, leftTurn;
     // The wall and the label strips are drawn straight from the text, not from glyphs.
     private int flat = -1, flatAt;
     private String flatText = "";
@@ -159,6 +163,116 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         }
     }
 
+    /** Which layout a line gets; roll is 0..7. */
+    static int pick(int roll, int cells, int units, boolean cjk, boolean separable) {
+        if (cells <= 14) {
+            int[] table = {GIANT, SIDES, WALL, HERO, STAIRS, GIANT, WALL, HERO};
+            int style = table[roll];
+            return units < 2 && (style == SIDES || style == HERO || style == STAIRS) ? GIANT : style;
+        }
+        int[] table = {GIANT, ARC, STRIPS, SIDES, STAIRS, HERO, COLUMNS, RING};
+        int style = table[roll];
+        // Only scripts whose letters stand alone can bend; only CJK is written downwards.
+        if (!separable && (style == ARC || style == RING)) return SIDES;
+        return !cjk && style == COLUMNS ? STAIRS : style;
+    }
+
+    /** Short steps going down to the right, all on the same slant. */
+    private void stairs(String[] units, List<Integer> at, float width, float top, float h) {
+        List<int[]> steps = new ArrayList<>();
+        int first = 0, used = 0;
+        for (int i = 0; i < units.length; i++) {
+            if (i > first && used + cells(units[i]) > 8) {
+                steps.add(new int[]{first, i});
+                first = i;
+                used = 0;
+            }
+            used += cells(units[i]);
+        }
+        steps.add(new int[]{first, units.length});
+        float size = Math.min(width * .17f, h * .7f / (steps.size() * 1.3f));
+        float step = Math.min(size * 2.1f, h * .8f / steps.size());
+        float y = top + h * .5f - step * (steps.size() - 1) * .5f;
+        for (int k = 0; k < steps.size(); k++, y += step) {
+            float total = 0f, fit = size;
+            for (int i = steps.get(k)[0]; i < steps.get(k)[1]; i++) total += measure(units[i], size) + size * .1f;
+            if (total > width * .8f) {
+                fit *= width * .8f / total;
+                total = width * .8f;
+            }
+            float slide = steps.size() == 1 ? .5f : k / (float) (steps.size() - 1);
+            float x = -width * .46f + (width * .92f - total) * slide;
+            for (int i = steps.get(k)[0]; i < steps.get(k)[1]; i++) {
+                float w = measure(units[i], fit) + fit * .1f;
+                add(units[i], at.get(i), x + w * .5f, y - (x + w * .5f) * .14f, fit, -8f);
+                x += w;
+            }
+        }
+    }
+
+    /** One part of the line enormous, what comes before it above and what follows below. */
+    private void hero(String[] units, List<Integer> at, float width, float top, float h) {
+        int from = 0, to = 1;
+        if (wide(units[0].charAt(0))) {
+            to = units.length;
+            from = Math.max(0, to - 3);
+        } else {
+            for (int i = 1; i < units.length; i++) if (cells(units[i]) > cells(units[from])) from = i;
+            to = from + 1;
+        }
+        part(units, at, from, to, width * .96f, top + h * .5f, h * .4f, width * .42f);
+        part(units, at, 0, from, width * .8f, top + h * .15f, h * .24f, width * .12f);
+        part(units, at, to, units.length, width * .8f, top + h * .85f, h * .24f, width * .12f);
+    }
+
+    private void part(String[] units, List<Integer> at, int from, int to, float width, float centreY,
+                      float maxH, float size) {
+        if (from >= to) return;
+        rows(java.util.Arrays.copyOfRange(units, from, to), at.subList(from, to), width, centreY, maxH,
+                size, false);
+    }
+
+    /** Vertical writing: columns of up to six, read right to left, each starting a little lower. */
+    private void columns(String[] units, List<Integer> at, Random random, float width, float top, float h) {
+        int per = Math.max(4, (units.length + 2) / 3);
+        int count = (units.length + per - 1) / per;
+        float size = Math.min(width * .2f, h * .84f / (per * 1.04f));
+        float drop = count < 2 ? 0f : (h * .94f - per * size * 1.04f) / (count - 1);
+        float gap = width * .9f / count;
+        for (int i = 0; i < units.length; i++) {
+            int column = i / per;
+            float x = width * .45f - gap * (column + .5f);
+            float y = top + h * .03f + drop * column + (i % per + .5f) * size * 1.04f;
+            float w = measure(units[i], size);
+            add(units[i], at.get(i), x, y, w > gap ? size * gap / w : size, random.nextFloat() * 6f - 3f);
+        }
+    }
+
+    /** The whole line round a circle that slowly turns. */
+    private void circle(String text, float width, float centreY, float h) {
+        float radius = Math.min(width * .37f, h * .4f);
+        ring = radius;
+        ringY = centreY;
+        turning = true;
+        float size = width * .11f;
+        float length = measure(text, size) * 1.08f + size;   // one em of air where it starts over
+        float room = (float) (Math.PI * 2.0) * radius;
+        if (length > room) size *= room / length;
+        float spread = Math.max(1f, room / Math.max(1f, Math.min(length, room)));
+        BreakIterator clusters = BreakIterator.getCharacterInstance();
+        clusters.setText(text);
+        float pos = 0f;
+        for (int a = clusters.first(), b = clusters.next(); b != BreakIterator.DONE; a = b, b = clusters.next()) {
+            String c = text.substring(a, b);
+            float w = measure(c, size) * 1.08f * spread;
+            double angle = (pos + w * .5f) / radius;
+            pos += w;
+            if (c.trim().isEmpty()) continue;
+            add(c, a, radius * (float) Math.sin(angle), centreY - radius * (float) Math.cos(angle), size,
+                    (float) Math.toDegrees(angle));
+        }
+    }
+
     /** Half the line over the top of a circle, half under it. */
     private void arc(String text, float width, float centreY, float h) {
         float radius = Math.min(width * .36f, h * .4f);
@@ -251,18 +365,18 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         Random random = new Random(seed);
         int roll = random.nextInt(8);
         float h = bandH - backingRoom, centre = bandTop + h * .5f;
-        int style;
-        if (cells(text) <= 14) style = roll < 3 ? GIANT : roll < 5 && units.length > 1 ? SIDES : WALL;
-        else if (roll == 0) style = GIANT;
-        else if (roll >= 3 && roll <= 4) style = STRIPS;
-        // Only scripts whose letters stand alone can bend around a circle.
-        else style = roll <= 2 && CutoutLyrics.separable(text) ? ARC : SIDES;
+        int style = pick(roll, cells(text), units.length, wide(units[0].charAt(0)),
+                CutoutLyrics.separable(text));
         if (style == WALL || style == STRIPS) {
             flat = style;
             flatText = text;
             flatTop = bandTop;
             flatH = h;
-        } else if (style == SIDES) sides(units, at, random, width, bandTop, h);
+        } else if (style == STAIRS) stairs(units, at, width, bandTop, h);
+        else if (style == HERO) hero(units, at, width, bandTop, h);
+        else if (style == COLUMNS) columns(units, at, random, width, bandTop, h);
+        else if (style == RING) circle(text, width, centre, h);
+        else if (style == SIDES) sides(units, at, random, width, bandTop, h);
         else if (style == ARC) arc(text, width, centre, h);
         else rows(units, at, width * .94f, centre, h * .9f, width * .42f, false);
     }
@@ -310,6 +424,8 @@ final class PosterLyrics implements AliveMetaphorRenderer {
                 if (!stay) for (Glyph g : glyphs) if (g.shown) leaving.add(g);
                 leftAt = ms;
                 leftRing = ring;
+                leftTurning = turning;
+                leftTurn = turn;
                 leftInk = ink;
                 leftRingY = ringY;
             } else {
@@ -319,6 +435,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             pace = pace(interlude ? 5000 : partEnd - partStart);
             ring = 0f;
             flat = -1;
+            turning = false;
             lastSlot = slot;
             cacheKey = key;
             glyphs.clear();
@@ -362,8 +479,11 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             if (leftRing > 0f && ring == 0f) disc(canvas, width, leftRing, leftRingY, leftInk, a * (1f - gone));
             for (int i = 0; i < leaving.size(); i++) {
                 Glyph g = leaving.get(i);
+                int save = canvas.save();
+                if (leftTurning) canvas.rotate(leftTurn, width * .5f, leftRingY);
                 glyph(canvas, g, width, -gone * gone * bandH * .08f, 1f + .06f * gone,
                         a * (1f - gone), g.ink, true);
+                canvas.restoreToCount(save);
             }
         }
         for (int i = 0; i < kept.size(); i++) {
@@ -380,6 +500,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             else strips(canvas, width, sung - from, ms, still, a);
         }
         if (ring > 0f) disc(canvas, width, ring, ringY, ink, a * in);
+        turn = turning && !still ? -(ms - flatAt) * .006f / pace : 0f;
         for (int i = 0; i < glyphs.size(); i++) {
             Glyph g = glyphs.get(i);
             float outlineMs = OUTLINE_MS * pace;
@@ -403,7 +524,10 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             // Arrives as a large outline, then lands solid.
             float land = Math.max(0f, 1f - since / (outlineMs * 2f));
             float sway = still ? 0f : (float) Math.sin(ms / (420f * pace) + i * 1.7f) * g.size * .012f;
+            int save = canvas.save();
+            if (turning && !g.backing) canvas.rotate(turn, width * .5f, ringY);
             glyph(canvas, g, width, sway, scale * (1f + .3f * land * land), a, g.ink, outline);
+            canvas.restoreToCount(save);
         }
         // Inside the circle: one letter, on the beat.
         if (ring > 0f && line != null) {

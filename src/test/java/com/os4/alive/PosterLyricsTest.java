@@ -27,4 +27,13 @@ public class PosterLyricsTest {
         assertEquals(.95f, PosterLyrics.pace(5000), 1e-4f);
         assertEquals(1.4f, PosterLyrics.pace(9000), 1e-4f);
     }
+
+    @Test public void everyRollGivesALayoutTheLineCanTake() {
+        for (int roll = 0; roll < 8; roll++) {
+            assertEquals(false, PosterLyrics.pick(roll, 20, 5, false, false) == PosterLyrics.RING);
+            assertEquals(false, PosterLyrics.pick(roll, 20, 5, false, true) == PosterLyrics.COLUMNS);
+            assertEquals(false, PosterLyrics.pick(roll, 4, 1, true, true) == PosterLyrics.HERO);
+        }
+        assertEquals(PosterLyrics.COLUMNS, PosterLyrics.pick(6, 20, 10, true, true));
+    }
 }
