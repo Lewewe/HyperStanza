@@ -20,8 +20,6 @@ final class PosterLyrics implements AliveMetaphorRenderer {
     private static final int OUTLINE_MS = 120;
     private static final int LEAVE_MS = 350;
     private static final int STRESS_MS = 900;
-    /** The word inside the circle changes no faster than this, or it flickers. */
-    private static final int ECHO_MS = 1100;
     private static final int PART_WIDTH = 26;
     private static final int SIDES = 0, ARC = 1, GIANT = 2;
     /** Fill, extrusion. */
@@ -52,7 +50,7 @@ final class PosterLyrics implements AliveMetaphorRenderer {
     // The circle a curved line bends around: radius (0 when there is none) and centre height.
     private float ring, ringY, leftRing, leftRingY;
     private float pace = 1f;
-    private int ringAt, echoAt = -ECHO_MS, echoIndex;
+    private int ringAt;
     private int ink, leftInk, leftAt, lastMs, lastSlot = Integer.MIN_VALUE;
 
     /** How long the animations take against their normal length: a 3 s line rushes, a 7 s line lingers. */
@@ -308,7 +306,6 @@ final class PosterLyrics implements AliveMetaphorRenderer {
                 leftRing = 0f;
             }
             float before = ring;
-            echoAt = ms - ECHO_MS * 2;
             pace = pace(interlude ? 5000 : partEnd - partStart);
             ring = 0f;
             lastSlot = slot;
@@ -361,7 +358,6 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             Glyph g = kept.get(i);
             glyph(canvas, g, width, 0f, 1f, a * .85f, g.ink, false);
         }
-        Glyph sung = null;
         float in = still ? 1f : Math.max(0f, Math.min(1f, (ms - ringAt) / 300f));
         if (ring > 0f) disc(canvas, width, ring, ringY, ink, a * in);
         for (int i = 0; i < glyphs.size(); i++) {
@@ -383,20 +379,15 @@ final class PosterLyrics implements AliveMetaphorRenderer {
             } else {
                 g.shown = true;
             }
-            if (!g.backing) sung = g;
             boolean outline = since < outlineMs;
             // Arrives as a large outline, then lands solid.
             float land = Math.max(0f, 1f - since / (outlineMs * 2f));
             float sway = still ? 0f : (float) Math.sin(ms / (420f * pace) + i * 1.7f) * g.size * .012f;
             glyph(canvas, g, width, sway, scale * (1f + .3f * land * land), a, g.ink, outline);
         }
-        // Inside the circle: the word being sung, as large as it fits.
-        if (ring > 0f && sung != null && line != null) {
-            if (ms - echoAt >= ECHO_MS * pace || ms < echoAt) {
-                echoIndex = sung.at;
-                echoAt = ms;
-            }
-            echo(canvas, width, line.aliveText(), echoIndex, a * in);
+        // Inside the circle: one letter, on the beat.
+        if (ring > 0f && line != null) {
+            echo(canvas, width, line, ms, still, from, to, partStart, partEnd, a * in);
         }
     }
 
@@ -414,18 +405,39 @@ final class PosterLyrics implements AliveMetaphorRenderer {
         paint.setStyle(Paint.Style.FILL);
     }
 
-    private void echo(Canvas canvas, int width, String text, int at, float a) {
-        List<Integer> starts = new ArrayList<>();
-        String[] words = units(text, starts);
-        int k = 0;
-        while (k + 1 < words.length && starts.get(k + 1) <= at) k++;
-        if (words.length == 0) return;
+    /** Inside the circle: the letter being sung, popping in as fast as the singing moves. */
+    private void echo(Canvas canvas, int width, AliveLyricLine line, int ms, boolean still, int from, int to,
+                      int partStart, int partEnd, float a) {
+        String text = line.aliveText();
+        int current = -1, since = 0, gap = Integer.MAX_VALUE;
+        for (int i = from; i < to; i++) {
+            if (Character.isWhitespace(text.charAt(i)) || Character.isLowSurrogate(text.charAt(i))) continue;
+            int at = line.aliveHasWords()
+                    ? CutoutLyrics.charTime(i, text.length(), line.aliveStart(), line.aliveEnd(),
+                            line.aliveSylStart(), line.aliveSylEnd(), line.aliveCharEnd())
+                    : CutoutLyrics.charTime(i - from, to - from, partStart, partEnd, null, null, null);
+            if (!still && at > ms) {
+                if (current >= 0) gap = at - (ms - since);
+                break;
+            }
+            current = i;
+            since = ms - at;
+        }
+        if (current < 0) return;
+        // Scripts whose letters join keep the whole word.
+        int start = current, end = current + Character.charCount(text.codePointAt(current));
+        if (!CutoutLyrics.separable(text)) {
+            while (start > 0 && !Character.isWhitespace(text.charAt(start - 1))) start--;
+            while (end < text.length() && !Character.isWhitespace(text.charAt(end))) end++;
+        }
+        String letter = text.substring(start, end);
         float inner = ring - width * .11f * .8f;
         float size = inner * 1.1f;
-        float w = measure(words[k], size);
+        float w = measure(letter, size);
         if (w > inner * 1.6f) size *= inner * 1.6f / w;
-        paint.setTextSize(size);
-        text(canvas, words[k], width * .5f, ringY - (paint.ascent() + paint.descent()) * .5f, INKS[ink][0], a);
+        float pop = still ? 1f : Math.min(1f, since / Math.max(40f, Math.min(240f * pace, gap * .7f)));
+        paint.setTextSize(size * (1f + .35f * (1f - pop) * (1f - pop)));
+        text(canvas, letter, width * .5f, ringY - (paint.ascent() + paint.descent()) * .5f, INKS[ink][0], a);
     }
 
     private void glyph(Canvas canvas, Glyph g, int width, float dy, float scale, float a, int inkIndex,
