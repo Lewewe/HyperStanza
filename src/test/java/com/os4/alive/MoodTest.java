@@ -14,6 +14,9 @@ public class MoodTest {
         assertEquals(Mood.CALM, Mood.of(70, new float[]{.3f, .4f, .5f, .5f, .5f}));
         assertEquals(Mood.LOUD, Mood.of(150, new float[]{.8f, .7f, .6f, .5f, .4f}));
         assertEquals(Mood.EVEN, Mood.of(95, new float[]{.8f, .7f, .6f, .5f, .4f}));
+        // Readings off a phone: a climax, and the same song going along.
+        assertEquals(Mood.LOUD, Mood.of(95, new float[]{.73f, .29f, .70f, .99f, .80f}));
+        assertEquals(Mood.EVEN, Mood.of(76, new float[]{.71f, .30f, .66f, 1f, .73f}));
     }
 
     @Test public void theRollSuitsTheMood() {

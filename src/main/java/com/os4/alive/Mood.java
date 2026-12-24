@@ -19,9 +19,11 @@ final class Mood {
         if (levels == null) return EVEN;
         float all = 0f;
         for (float level : levels) all += level / levels.length;
-        float bass = (levels[0] + levels[1]) * .5f;
-        if (all < .25f || bpm > 0 && bpm < 85 && bass < .5f) return CALM;
-        return bass > .5f && all > .4f && (bpm == 0 || bpm >= 105) ? LOUD : EVEN;
+        // Set from readings on a phone: a playing song sits around .68, so only its peaks are loud.
+        // The tempo estimate is often half the real one, so a slow reading alone does not calm.
+        if (all < .5f || bpm > 0 && bpm < 90 && all < .6f) return CALM;
+        boolean heavy = all >= .7f && levels[0] >= .65f;
+        return heavy || bpm >= 130 && all > .55f ? LOUD : EVEN;
     }
 
     static int read(AliveHost host) {
