@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 
+import com.os4.musiccover.aliveapi.AliveCompanion;
 import com.os4.musiccover.aliveapi.AliveEngine;
 import com.os4.musiccover.aliveapi.AliveHost;
 import com.os4.musiccover.aliveapi.AliveKaraokeHost;
@@ -141,5 +142,9 @@ public final class AliveEngineImpl implements AliveEngine {
 
     @Override public AlivePreview createPreview(Context context, float density, int mode) {
         return new AlivePreviewRenderer(context, density, mode);
+    }
+
+    @Override public AliveCompanion createCompanion(Context context, float density) {
+        return new MascotCompanion(context, density);
     }
 }
