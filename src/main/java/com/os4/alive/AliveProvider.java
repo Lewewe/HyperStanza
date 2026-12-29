@@ -51,7 +51,7 @@ public final class AliveProvider extends ContentProvider {
     }
 
     private int mode() {
-        return Math.max(0, Math.min(AliveLyricsEffects.DOODLE, prefs.getInt("mode", 0)));
+        return Math.max(0, Math.min(AliveLyricsEffects.LAST, prefs.getInt("mode", 0)));
     }
 
     private Bundle state() {
@@ -125,6 +125,9 @@ public final class AliveProvider extends ContentProvider {
         choices.add(c.getString(R.string.schema_mode_cutout));
         choices.add(c.getString(R.string.schema_mode_poster));
         choices.add(c.getString(R.string.schema_mode_doodle));
+        choices.add(c.getString(R.string.schema_mode_brush));
+        choices.add(c.getString(R.string.schema_mode_neon));
+        choices.add(c.getString(R.string.schema_mode_kinetic));
 
         Bundle choice = new Bundle();
         choice.putString("type", "choice");
@@ -193,7 +196,7 @@ public final class AliveProvider extends ContentProvider {
                 SharedPreferences.Editor edit = prefs.edit();
                 boolean changed = false;
                 if (data.containsKey("mode")) {
-                    edit.putInt("mode", Math.max(0, Math.min(AliveLyricsEffects.DOODLE, data.getInt("mode"))));
+                    edit.putInt("mode", Math.max(0, Math.min(AliveLyricsEffects.LAST, data.getInt("mode"))));
                     changed = true;
                 }
                 if (data.containsKey("hostBlocked")) {

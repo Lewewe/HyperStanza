@@ -11,6 +11,9 @@
     <string name="schema_mode_metaphor">Mực in (Metaphor)</string>
     <string name="schema_mode_poster">Chữ áp phích</string>
     <string name="schema_mode_doodle">Chữ vẽ tay</string>
+    <string name="schema_mode_brush">Nét cọ</string>
+    <string name="schema_mode_neon">Đèn neon</string>
+    <string name="schema_mode_kinetic">Chuyển động</string>
     <string name="schema_mode_cutout">Chữ cắt dán</string>
 
     <string name="schema_companion_group">Linh vật theo nhịp</string>

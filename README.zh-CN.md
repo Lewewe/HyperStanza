@@ -25,6 +25,9 @@
 | ✂️ **剪贴字** | 歌词唱到哪里，剪报字母就贴到哪里，随后飞出画面 |
 | 🪧 **海报字** | 像音乐视频一样排版：大字分立两侧，或绕着圆圈弯曲，每句换一种颜色 |
 | ✏️ **涂鸦** | 手作视频风格：铺满屏幕的手剪大字、蓝天填充的呼喊和旁边的小字 |
+| 🖌️ **笔刷** | 笔刷手写字逐行落下，带手绘抖动，随后滑落消失 |
+| 💡 **霓虹** | 每行歌词变成弯曲的霓虹灯牌，带泛光与鱼眼弧度 |
+| 🧊 **动感** | 粗体大写字排在旋转立方体的各面，唱到的词弹出 |
 
 隐喻风格会让歌词保持居中，并在靠近屏幕边缘和锁屏时钟时模糊、淡出。该风格仅支持 SDR；GPU 着色器不可用时会回退到直接绘制。
 
@@ -34,7 +37,7 @@
 
 1. 在 HyperMusicCover-Enhanced 中打开 **扩展 → HyperStanza → 下载**，也可以从 Releases 安装 APK。
 2. 如果 HyperMusicCover-Enhanced 已加载旧版 HyperStanza，请打开 **扩展 → HyperStanza** 并点击 **重启 System UI**，或手动重启 System UI。
-3. 在扩展设置中选择 **歌词动效**（轻柔、鲜明、绚丽、隐喻、剪贴字、海报字或涂鸦）。
+3. 在扩展设置中选择 **歌词动效**（轻柔、鲜明、绚丽、隐喻、剪贴字、海报字、涂鸦、笔刷、霓虹或动感）。
 4. 播放带有逐字歌词的歌曲，HyperStanza 页面中的预览会跟随所选风格。
 
 所有设置都位于 HyperMusicCover-Enhanced 中。
@@ -56,6 +59,8 @@
 ## 致谢
 
 - 隐喻风格改编自 [Folia 的 Metaphor 可视化效果](https://github.com/chthollyphile/folia-major)（AGPL-3.0-or-later）。
+- 笔刷、霓虹、动感风格来自 Hyper Eternity 的歌词视频风格，由 [GeMugi](https://github.com/GeMugi) 贡献。
+- 这些风格使用的字体（Sedgwick Ave Display、Pirata One、Tilt Neon、Sacramento、Mr Dafoe、Monoton、Anton、Bungee Hairline、Audiowide 及 Inter Display Black 子集）采用 SIL Open Font License 1.1，见 [OFL.txt](src/main/assets/fonts/OFL.txt)。
 - HyperStanza 实现了 [HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced) 的歌词动效接口。
 
 许可证：[AGPL-3.0](LICENSE)

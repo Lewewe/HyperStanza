@@ -19,6 +19,14 @@ public final class AliveLyricsEffects {
     public static final int POSTER = 6;
     /** Hand-made lyric video type; see DoodleLyrics. */
     public static final int DOODLE = 7;
+    /** Painted brush-script lines; see BrushLyrics. */
+    public static final int BRUSH = 8;
+    /** Bent neon signs; see NeonLyrics. */
+    public static final int NEON = 9;
+    /** Heavy type on a turning cube; see KineticLyrics. */
+    public static final int KINETIC = 10;
+    /** The last style the settings offer. */
+    public static final int LAST = KINETIC;
 
     private static final int TRAIL_MS_SUBTLE = 260;
     private static final int TRAIL_MS_DRAMATIC = 460;

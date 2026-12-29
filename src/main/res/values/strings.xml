@@ -11,6 +11,9 @@
     <string name="schema_mode_metaphor">Metaphor</string>
     <string name="schema_mode_poster">Poster</string>
     <string name="schema_mode_doodle">Doodle</string>
+    <string name="schema_mode_brush">Brush</string>
+    <string name="schema_mode_neon">Neon</string>
+    <string name="schema_mode_kinetic">Kinetic</string>
     <string name="schema_mode_cutout">Cut-out</string>
 
 

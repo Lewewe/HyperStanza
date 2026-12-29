@@ -117,11 +117,17 @@ public final class AliveEngineImpl implements AliveEngine {
         AliveMetaphorRenderer paper = new CutoutLyrics(density, host);
         AliveMetaphorRenderer poster = new PosterLyrics(density, host);
         AliveMetaphorRenderer doodle = new DoodleLyrics(density, host);
+        AliveMetaphorRenderer brush = new BrushLyrics(context, density, host);
+        AliveMetaphorRenderer neon = new NeonLyrics(context, density, host);
+        AliveMetaphorRenderer kinetic = new KineticLyrics(context, density, host);
         return new AliveMetaphorRenderer() {
             private AliveMetaphorRenderer pick() {
                 return drawMode == AliveLyricsEffects.CUTOUT ? paper
                         : drawMode == AliveLyricsEffects.POSTER ? poster
-                        : drawMode == AliveLyricsEffects.DOODLE ? doodle : ink;
+                        : drawMode == AliveLyricsEffects.DOODLE ? doodle
+                        : drawMode == AliveLyricsEffects.BRUSH ? brush
+                        : drawMode == AliveLyricsEffects.NEON ? neon
+                        : drawMode == AliveLyricsEffects.KINETIC ? kinetic : ink;
             }
 
             @Override public void draw(Canvas canvas, int width, int height, float bandTop,
